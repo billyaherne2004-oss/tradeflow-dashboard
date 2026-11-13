@@ -1702,7 +1702,7 @@ function addDays(baseOrDays,amount){let d,days;if(typeof baseOrDays==="number"&&
 function fmtDate(s){
 if(!s)return "";
 const d=new Date(s+"T00:00:00");
-return isNaN(d)?s:d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+return isNaN(d)?s:String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
 }
 function calcQuote(items,vatOn,vatRate){
 const subtotal=Math.round(items.reduce((s,i)=>s+(Number(i.qty)||0)*(Number(i.price)||0),0)*100)/100;
@@ -2072,7 +2072,7 @@ function renderCalendar(){
  }else if(calendarView==="week"){
   const monday=new Date(selected);monday.setDate(selected.getDate()-(selected.getDay()+6)%7);
   dates=Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return d});
-  title=dates[0].toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" – "+dates[6].toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  title=fmtDate(calendarDateKey(dates[0]))+" – "+fmtDate(calendarDateKey(dates[6]));
  }else{
   title="Schedule overview";
   dates=Array.from({length:30},(_,i)=>calendarDateFromKey(calendarShiftDate(today,i)));
@@ -2083,7 +2083,7 @@ function renderCalendar(){
  if(calendarView==="list"){
   grid.style.display="none";list.style.display="grid";
   const days=dates.map(d=>({date:calendarDateKey(d),items:calendarItemsForDate(calendarDateKey(d),filter)})).filter(x=>x.items.length);
-  list.innerHTML=days.length?days.map(day=>'<div class="calendar-list-day"><div class="calendar-list-date">'+calendarDateFromKey(day.date).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+'</div><div class="calendar-list-items">'+day.items.map(item=>'<div class="calendar-list-item '+item.kind+'" role="button" tabindex="0" onclick="calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})" onkeydown="if(event.key===\'Enter\'){calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})}"><span>'+esc(item.time|| (item.kind==="job"?"Job":"Event"))+'</span><span class="calendar-list-name">'+esc(item.title)+'</span><span class="muted">'+esc(item.detail)+'</span></div>').join("")+'</div></div>').join(""):'<div class="empty">Nothing booked in the next 30 days.</div>';
+  list.innerHTML=days.length?days.map(day=>'<div class="calendar-list-day"><div class="calendar-list-date">'+calendarDateFromKey(day.date).toLocaleDateString("en-GB",{weekday:"long"})+", "+fmtDate(day.date)+'</div><div class="calendar-list-items">'+day.items.map(item=>'<div class="calendar-list-item '+item.kind+'" role="button" tabindex="0" onclick="calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})" onkeydown="if(event.key===\'Enter\'){calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})}"><span>'+esc(item.time|| (item.kind==="job"?"Job":"Event"))+'</span><span class="calendar-list-name">'+esc(item.title)+'</span><span class="muted">'+esc(item.detail)+'</span></div>').join("")+'</div></div>').join(""):'<div class="empty">Nothing booked in the next 30 days.</div>';
  }else{
   list.style.display="none";grid.style.display="grid";
   const headers=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -2091,19 +2091,19 @@ function renderCalendar(){
   dates.forEach(d=>{
    const date=calendarDateKey(d),items=calendarItemsForDate(date,filter),isOther=calendarView==="month"&&d.getMonth()!==(new Date(new Date().getFullYear(),new Date().getMonth()+calendarMonthOffset,1)).getMonth();
    const visible=items.slice(0,3);
-   html+='<div class="day '+(date===today?"today ":"")+(date===selectedCalendarDate?"selected ":"")+(isOther?"other-month":"")+'" role="button" tabindex="0" aria-label="'+d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+'" onclick="selectCalendarDate(\''+date+'\')" onkeydown="if(event.key===\'Enter\'){selectCalendarDate(\''+date+'\')}"><div class="day-number">'+d.getDate()+'</div>'+visible.map(item=>'<button class="calendar-item '+item.kind+'" title="'+esc(item.title)+'" onclick="event.stopPropagation();calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})">'+(item.kind==="job"?"Job · ":"")+(item.time?esc(item.time)+" · ":"")+esc(item.title)+'</button>').join("")+(items.length>3?'<div class="calendar-more">+'+(items.length-3)+' more</div>':"")+'</div>';
+   html+='<div class="day '+(date===today?"today ":"")+(date===selectedCalendarDate?"selected ":"")+(isOther?"other-month":"")+'" role="button" tabindex="0" aria-label="'+d.toLocaleDateString("en-GB",{weekday:"long"})+", "+fmtDate(date)+'" onclick="selectCalendarDate(\''+date+'\')" onkeydown="if(event.key===\'Enter\'){selectCalendarDate(\''+date+'\')}"><div class="day-number">'+d.getDate()+'</div>'+visible.map(item=>'<button class="calendar-item '+item.kind+'" title="'+esc(item.title)+'" onclick="event.stopPropagation();calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})">'+(item.kind==="job"?"Job · ":"")+(item.time?esc(item.time)+" · ":"")+esc(item.title)+'</button>').join("")+(items.length>3?'<div class="calendar-more">+'+(items.length-3)+' more</div>':"")+'</div>';
   });
   grid.innerHTML=html;
  }
  const selectedItems=calendarItemsForDate(selectedCalendarDate,filter);
- $("selectedCalendarDate").textContent=selected.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ $("selectedCalendarDate").textContent=selected.toLocaleDateString("en-GB",{weekday:"long"})+", "+fmtDate(selectedCalendarDate);
  $("selectedCalendarItems").innerHTML=selectedItems.length?selectedItems.map(item=>'<div class="selected-calendar-item"><div class="selected-calendar-time">'+(item.time?esc(item.time):item.kind==="job"?"Job":"All day")+'</div><div class="selected-calendar-main"><strong>'+esc(item.title)+'</strong><span class="muted">'+esc(item.detail)+'</span></div><span class="tag '+(item.kind==="job"?"green":"orange")+'">'+(item.kind==="job"?"Job":"Event")+'</span><button class="action" onclick="calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})">'+(item.kind==="job"?"Open job →":"Edit event →")+'</button></div>').join(""):'<div class="selected-calendar-empty">Nothing booked for this day. Use the buttons above to schedule a job or add an event.</div>';
  const upcoming=[];
  data.events.filter(e=>e.date>=today&&(filter!=="jobs")).forEach(e=>upcoming.push({date:e.date,time:e.time||"",title:e.name,detail:e.service||e.location||"Calendar event",kind:"event",id:e.id}));
  if(filter!=="events")data.jobs.filter(j=>j.status!=="Cancelled"&&j.status!=="Completed").forEach(j=>{const next=jobScheduleSegments(j).find(segment=>segment.date>=today);if(next)upcoming.push({date:next.date,time:jobTimeLabel(j,next.date),title:j.name,detail:j.service||"Scheduled job",kind:"job",id:j.id});});
  upcoming.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const next=upcoming.slice(0,10);
- $("calendarAgenda").innerHTML=next.length?next.map(item=>'<div class="calendar-agenda-row" role="button" tabindex="0" onclick="calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})" onkeydown="if(event.key===\'Enter\'){calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})}"><div class="calendar-agenda-date">'+calendarDateFromKey(item.date).toLocaleDateString("en-GB",{day:"numeric",month:"short"})+(item.time?'<br>'+esc(item.time):"")+'</div><div class="calendar-agenda-main"><strong>'+esc(item.title)+'</strong><span class="muted">'+esc(item.detail)+'</span></div><span class="tag '+(item.kind==="job"?"green":"orange")+'">'+(item.kind==="job"?"Job":"Event")+'</span><button class="action" onclick="event.stopPropagation();calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})">'+(item.kind==="job"?"View job details →":"Edit event →")+'</button></div>').join(""):'<div class="empty">Nothing scheduled yet. Add an event or schedule a job to see it here.</div>';
+ $("calendarAgenda").innerHTML=next.length?next.map(item=>'<div class="calendar-agenda-row" role="button" tabindex="0" onclick="calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})" onkeydown="if(event.key===\'Enter\'){calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})}"><div class="calendar-agenda-date">'+fmtDate(item.date)+(item.time?'<br>'+esc(item.time):"")+'</div><div class="calendar-agenda-main"><strong>'+esc(item.title)+'</strong><span class="muted">'+esc(item.detail)+'</span></div><span class="tag '+(item.kind==="job"?"green":"orange")+'">'+(item.kind==="job"?"Job":"Event")+'</span><button class="action" onclick="event.stopPropagation();calendarOpenItem({kind:\''+item.kind+'\',id:\''+item.id+'\'})">'+(item.kind==="job"?"View job details →":"Edit event →")+'</button></div>').join(""):'<div class="empty">Nothing scheduled yet. Add an event or schedule a job to see it here.</div>';
 }
 
 /* INVOICES */
