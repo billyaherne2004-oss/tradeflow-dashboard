@@ -1,12 +1,23 @@
 # Supabase database tests
 
-Run the schema checks after applying the Tradeflow migration:
+Run the schema and security-configuration checks after applying both Tradeflow migrations:
 
 ```sh
 supabase test db
 ```
 
-The pgTAP test file checks that the core tables, version field, RPCs and RLS policies exist. It is a structural test, not a substitute for tenant-isolation testing.
+The pgTAP suite contains 37 structural and permission assertions. It checks:
+- Core tables, columns, workspace RPCs and RLS enablement.
+- Public RPCs are SECURITY INVOKER, executable by authenticated users, and not executable by anonymous users.
+- SECURITY DEFINER membership helpers remain in the non-exposed `private` schema.
+- Anonymous users cannot use the private helper schema or select business/workspace tables.
+- Authenticated table grants are present, while ownership reassignment through column updates is not granted.
+- The job-photo bucket is private and has member-scoped read, upload, update and delete policies.
+- Required owner, membership and workspace-write policies exist.
+
+These checks verify the schema and grants; they are not a substitute for two-user tenant-isolation tests or a hosted end-to-end Auth test.
+
+## Hosted tenant-isolation test still required
 
 Before using real customer data, create two independent Auth users and two business workspaces. Verify all of the following with the publishable key and each user's JWT:
 
