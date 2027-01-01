@@ -1067,9 +1067,9 @@ textarea:focus-visible{
     </div>
   </section>
   <section class="welcome-auth-card" aria-label="Tradeflow account access">
-    <div class="welcome-auth-eyebrow">YOUR BUSINESS, IN ONE PLACE</div>
-    <h2>Welcome to Tradeflow</h2>
-    <p class="welcome-auth-intro">Log in to continue to your workspace, or create an account to get started.</p>
+    <div id="welcomeAuthEyebrow" class="welcome-auth-eyebrow">YOUR BUSINESS, IN ONE PLACE</div>
+    <h2 id="welcomeAuthHeading">Welcome to Tradeflow</h2>
+    <p id="welcomeAuthIntro" class="welcome-auth-intro">Log in to continue to your workspace, or create an account to get started.</p>
     <div id="cloudStatus" class="cloud-status" data-state="info" role="status" aria-live="polite">Connecting to your Tradeflow workspace…</div>
 <div id="cloudAuthPanel" class="cloud-auth-panel" hidden>
 <div class="section-label">Your Tradeflow account</div>
@@ -1659,7 +1659,7 @@ document.body.classList.remove("enquiry-focus","customer-focus","job-focus");
 const welcome=$("welcomeScreen"),app=$("appShell");
 if(welcome)welcome.hidden=false;
 if(app)app.hidden=true;
-window.scrollTo({top:0,behavior:"instant"});
+window.scrollTo({top:0,behavior:"auto"});
 }
 function showTradeflowApp(){
 const welcome=$("welcomeScreen"),app=$("appShell");
