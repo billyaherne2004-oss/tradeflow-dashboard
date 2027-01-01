@@ -10,6 +10,7 @@
   let client = null;
   let session = null;
   let activeBusiness = null;
+  let availableBusinesses = [];
   let workspaceVersion = null;
   let saveTimer = null;
   let saving = false;
@@ -17,6 +18,7 @@
   let applyingRemote = false;
   let initialized = false;
   let conflict = false;
+  let retryNeeded = false;
 
   const $ = (id) => document.getElementById(id);
   const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -62,6 +64,7 @@
   }
 
   function populateBusinesses(businesses) {
+    availableBusinesses = businesses || [];
     const select = $("cloudBusinessSelect");
     if (!select) return;
     select.innerHTML = "";
@@ -266,16 +269,19 @@
 
     activeBusiness = business.data;
     workspaceVersion = Number(snapshot.data.version);
+    const backupKey = "tradeflowLocalBeforeCloud:" + businessId;
+    try {
+      if (!localStorage.getItem(backupKey)) {
+        localStorage.setItem(backupKey, JSON.stringify({
+          savedAt: new Date().toISOString(),
+          data: getApp().getWorkspace()
+        }));
+      }
+    } catch (_) {}
     conflict = false;
     try { localStorage.setItem(BUSINESS_KEY, activeBusiness.id); } catch (_) {}
-    populateBusinesses([activeBusiness]);
-    if ($("cloudBusinessSelect")) {
-      $("cloudBusinessSelect").innerHTML = "";
-      const option = document.createElement("option");
-      option.value = activeBusiness.id;
-      option.textContent = activeBusiness.name;
-      $("cloudBusinessSelect").appendChild(option);
-    }
+    populateBusinesses(availableBusinesses);
+    if ($("cloudBusinessSelect")) $("cloudBusinessSelect").value = activeBusiness.id;
     getApp().setBusinessSettings(activeBusiness);
     if (seedData) {
       const saved = await client.rpc("save_workspace", {
@@ -344,10 +350,11 @@
       .select("id,name,business_type,currency,vat_registered,created_at")
       .order("created_at", { ascending: true });
     if (result.error) throw result.error;
+    availableBusinesses = result.data || [];
     const select = $("cloudBusinessSelect");
     if (select) {
       select.innerHTML = "";
-      (result.data || []).forEach((business) => {
+      availableBusinesses.forEach((business) => {
         const option = document.createElement("option");
         option.value = business.id;
         option.textContent = business.name;
@@ -367,6 +374,7 @@
   function queueSave(data) {
     if (applyingRemote || !client || !session || !activeBusiness || conflict) return;
     queuedSnapshot = clone(data);
+    retryNeeded = false;
     setStatus("Changes saved locally · cloud sync pending…", "info");
     clearTimeout(saveTimer);
     saveTimer = window.setTimeout(flushSave, 1000);
@@ -391,10 +399,12 @@
         if (code === "40001" || /WORKSPACE_VERSION_CONFLICT/i.test(describeError(result.error))) {
           conflict = true;
           queuedSnapshot = null;
+          retryNeeded = false;
           setStatus("Sync paused: another session changed this workspace. Download a local backup, then reload the latest cloud version to continue.", "error");
           showPanel("cloudConflictActions", true);
         } else {
           queuedSnapshot = payload;
+          retryNeeded = true;
           setStatus("Cloud sync failed; your browser copy is still saved. " + describeError(result.error), "error");
         }
       } else {
@@ -404,10 +414,11 @@
       }
     } catch (error) {
       queuedSnapshot = payload;
+      retryNeeded = true;
       setStatus("Cloud sync failed; your browser copy is still saved. " + describeError(error), "error");
     } finally {
       saving = false;
-      if (queuedSnapshot && !conflict && client && session && activeBusiness) {
+      if (queuedSnapshot && !conflict && !retryNeeded && client && session && activeBusiness) {
         saveTimer = window.setTimeout(flushSave, 500);
       }
     }
