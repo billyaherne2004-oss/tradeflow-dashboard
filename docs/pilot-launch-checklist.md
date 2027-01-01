@@ -29,11 +29,13 @@ Do not mark a checkbox complete based only on code inspection. Record the date, 
 
 ## Gate 2 — pilot infrastructure
 
-- [ ] Choose and connect a hosting provider; deploy the static app over HTTPS.
-- [ ] Add the final production URL to Supabase Auth's redirect allowlist and verify confirmation/reset links return to Tradeflow.
-- [ ] Configure a reliable custom SMTP sender and verify confirmation and recovery email delivery.
-- [ ] Review the hosted Auth security warning. Leaked-password protection is a Supabase Pro-plan feature; decide whether the additional monthly plan cost is justified before upgrading.
-- [ ] Configure recurring database and photo-storage backup/export procedures and test restoration.
+- [ ] Create the Cloudflare Pages project and authorise GitHub access. Build command: `node scripts/build-static-site.mjs`; output directory: `dist`; use `refinement/product-foundations` as the pilot production branch, not `main`.
+- [ ] Deploy the static app over HTTPS and confirm only the app shell, cloud adapter and headers are publicly served.
+- [ ] Add the final `pages.dev` URL to Supabase Auth's redirect allowlist and verify confirmation/reset links return to Tradeflow.
+- [ ] Configure a reliable custom SMTP sender and verify confirmation and recovery email delivery. The Supabase Free plan supports custom SMTP, but a sender provider/account and credentials still need to be selected and configured.
+- [ ] Review the hosted Auth security warning. Leaked-password protection is available on Supabase Pro and above.
+- [ ] Decide whether to upgrade Supabase before the pilot. The current Free project may pause after a week of low activity and does not include automatic database backups. Supabase Pro currently starts at $25 USD/month and includes daily database backups retained for 7 days; additional usage/tax may apply. Do not enter live customer data on Free without a tested independent backup and recovery plan.
+- [ ] Configure recurring database and photo-storage backup/export procedures and test restoration. Database backups do not, by themselves, prove that private Storage object files are backed up.
 - [ ] Verify account deletion and data export, including a process for deleting a departing business's stored photos.
 - [ ] Add basic monitoring, a support contact route and an incident-response procedure.
 - [ ] Publish an accurate privacy notice and terms after the legal/business details have been reviewed.
