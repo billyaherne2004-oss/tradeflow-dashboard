@@ -35,7 +35,7 @@ The private bucket `tradeflow-job-photos` expects object paths in this form:
 {business_id}/{job_id}/{photo_id}.jpg
 ```
 
-The first folder must be a valid business UUID. Storage policies check that the authenticated user is a member of that business. Only JPEG, PNG and WebP files up to 10 MB are allowed.
+The first folder must be a valid business UUID. Storage policies check that the authenticated user is a member of that business. Only JPEG, PNG and WebP files up to 10 MB are allowed. The current JSON backup does not export the binary objects stored in Supabase Storage.
 
 ## Security notes
 
