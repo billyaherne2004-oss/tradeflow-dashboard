@@ -1,0 +1,494 @@
+/* Tradeflow cloud account + workspace sync adapter.
+   Requires the Supabase JS v2 UMD bundle and the SQL migration in /supabase.
+   The app continues to work locally when cloud credentials are not configured. */
+(function () {
+  "use strict";
+
+  const CONFIG_KEY = "tradeflowSupabaseConfig";
+  const BUSINESS_KEY = "tradeflowActiveBusinessId";
+  const PHOTO_BUCKET = "tradeflow-job-photos";
+  let client = null;
+  let session = null;
+  let activeBusiness = null;
+  let workspaceVersion = null;
+  let saveTimer = null;
+  let saving = false;
+  let queuedSnapshot = null;
+  let applyingRemote = false;
+  let initialized = false;
+  let conflict = false;
+
+  const $ = (id) => document.getElementById(id);
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+
+  function configFromStorage() {
+    try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || "null"); }
+    catch (_) { return null; }
+  }
+
+  function setStatus(message, kind) {
+    const node = $("cloudStatus");
+    if (node) {
+      node.textContent = message;
+      node.dataset.state = kind || "info";
+    }
+    const mode = $("runtimeMode");
+    if (mode) {
+      mode.textContent = activeBusiness && session ? "Cloud workspace" : "Local preview";
+      mode.title = activeBusiness && session
+        ? "Signed in and connected to a cloud business workspace"
+        : "This browser is currently using local preview data";
+    }
+  }
+
+  function showPanel(id, visible) {
+    const node = $(id);
+    if (node) node.hidden = !visible;
+  }
+
+  function describeError(error) {
+    if (!error) return "Unknown error";
+    return error.message || error.error_description || String(error);
+  }
+
+  function setClientStatus() {
+    showPanel("cloudAuthPanel", !!client && !session);
+    showPanel("cloudSignedInPanel", !!client && !!session);
+    if ($("cloudAccountEmail")) {
+      $("cloudAccountEmail").textContent = session && session.user
+        ? session.user.email || "Signed-in account"
+        : "";
+    }
+  }
+
+  function populateBusinesses(businesses) {
+    const select = $("cloudBusinessSelect");
+    if (!select) return;
+    select.innerHTML = "";
+    (businesses || []).forEach((business) => {
+      const option = document.createElement("option");
+      option.value = business.id;
+      option.textContent = business.name;
+      select.appendChild(option);
+    });
+    if (activeBusiness) select.value = activeBusiness.id;
+  }
+
+  function getApp() {
+    if (!window.TradeflowApp) throw new Error("Tradeflow app bridge is not ready. Refresh the page and try again.");
+    return window.TradeflowApp;
+  }
+
+  async function createClient(url, key) {
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      throw new Error("The Supabase library could not load. Check your internet connection and refresh Tradeflow.");
+    }
+    client = window.supabase.createClient(url, key, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+    client.auth.onAuthStateChange((event, nextSession) => {
+      session = nextSession || null;
+      setClientStatus();
+      if (session) {
+        window.setTimeout(() => loadBusinesses(), 0);
+      } else {
+        activeBusiness = null;
+        workspaceVersion = null;
+        conflict = false;
+        setStatus("Connected to Supabase. Sign in to open a business workspace.", "info");
+        showPanel("cloudWorkspaceControls", false);
+      }
+    });
+  }
+
+  async function connectCloud() {
+    const url = ($("cloudProjectUrl")?.value || "").trim().replace(/\/$/, "");
+    const key = ($("cloudPublishableKey")?.value || "").trim();
+    if (!/^https:\/\/[a-z0-9.-]+\.supabase\.co$/i.test(url)) {
+      setStatus("Enter the Supabase Project URL, for example https://your-project.supabase.co.", "error");
+      return;
+    }
+    if (!key) {
+      setStatus("Paste your Supabase publishable key. Never use a secret or service_role key here.", "error");
+      return;
+    }
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify({ url, key }));
+      setStatus("Connecting to Supabase…", "info");
+      await createClient(url, key);
+      const result = await client.auth.getSession();
+      if (result.error) throw result.error;
+      session = result.data.session || null;
+      setClientStatus();
+      if (session) await loadBusinesses();
+      else setStatus("Project connected. Sign in or create your Tradeflow account below.", "success");
+    } catch (error) {
+      setStatus("Could not connect: " + describeError(error), "error");
+    }
+  }
+
+  async function initialise() {
+    if (initialized) return;
+    initialized = true;
+    const config = configFromStorage();
+    if ($("cloudProjectUrl") && config) $("cloudProjectUrl").value = config.url || "";
+    if ($("cloudPublishableKey") && config) $("cloudPublishableKey").value = config.key || "";
+    if (!config || !config.url || !config.key) {
+      setStatus("Not connected. Tradeflow is running in local preview mode until a Supabase project is configured.", "info");
+      return;
+    }
+    try {
+      await createClient(config.url, config.key);
+      const result = await client.auth.getSession();
+      if (result.error) throw result.error;
+      session = result.data.session || null;
+      setClientStatus();
+      if (session) await loadBusinesses();
+      else setStatus("Supabase project remembered. Sign in to load your cloud workspace.", "info");
+    } catch (error) {
+      setStatus("Cloud connection unavailable: " + describeError(error), "error");
+    }
+  }
+
+  async function signUp() {
+    if (!client) return setStatus("Connect your Supabase project first.", "error");
+    const email = ($("cloudEmail")?.value || "").trim();
+    const password = $("cloudPassword")?.value || "";
+    if (!email || password.length < 8) {
+      setStatus("Enter a valid email address and a password of at least 8 characters.", "error");
+      return;
+    }
+    try {
+      setStatus("Creating your account…", "info");
+      const result = await client.auth.signUp({ email, password });
+      if (result.error) throw result.error;
+      if (result.data.session) {
+        session = result.data.session;
+        setClientStatus();
+        await loadBusinesses();
+      } else {
+        setStatus("Account created. Check your email to confirm the address, then sign in here.", "success");
+      }
+    } catch (error) {
+      setStatus("Sign-up failed: " + describeError(error), "error");
+    }
+  }
+
+  async function signIn() {
+    if (!client) return setStatus("Connect your Supabase project first.", "error");
+    const email = ($("cloudEmail")?.value || "").trim();
+    const password = $("cloudPassword")?.value || "";
+    if (!email || !password) return setStatus("Enter your email and password.", "error");
+    try {
+      setStatus("Signing in…", "info");
+      const result = await client.auth.signInWithPassword({ email, password });
+      if (result.error) throw result.error;
+      session = result.data.session;
+      setClientStatus();
+      await loadBusinesses();
+    } catch (error) {
+      setStatus("Sign-in failed: " + describeError(error), "error");
+    }
+  }
+
+  async function signOut() {
+    if (!client) return;
+    try {
+      clearTimeout(saveTimer);
+      if (queuedSnapshot && !conflict) await flushSave();
+      const result = await client.auth.signOut();
+      if (result.error) throw result.error;
+      session = null;
+      activeBusiness = null;
+      workspaceVersion = null;
+      conflict = false;
+      setClientStatus();
+      showPanel("cloudWorkspaceControls", false);
+      setStatus("Signed out. This browser is back in local preview mode.", "success");
+    } catch (error) {
+      setStatus("Could not sign out cleanly: " + describeError(error), "error");
+    }
+  }
+
+  async function loadBusinesses() {
+    if (!client || !session) return;
+    setStatus("Loading your business workspaces…", "info");
+    try {
+      const result = await client
+        .from("businesses")
+        .select("id,name,business_type,currency,vat_registered,created_at")
+        .order("created_at", { ascending: true });
+      if (result.error) throw result.error;
+      const businesses = result.data || [];
+      populateBusinesses(businesses);
+      showPanel("cloudWorkspaceControls", true);
+      if (!businesses.length) {
+        activeBusiness = null;
+        workspaceVersion = null;
+        showPanel("cloudBusinessCreate", true);
+        setStatus("Your account is ready. Create your first business workspace to continue.", "success");
+        return;
+      }
+      showPanel("cloudBusinessCreate", true);
+      let wanted = null;
+      try { wanted = localStorage.getItem(BUSINESS_KEY); } catch (_) {}
+      const chosen = businesses.find((item) => item.id === wanted) || businesses[0];
+      await selectBusiness(chosen.id);
+    } catch (error) {
+      setStatus("Could not load business workspaces: " + describeError(error), "error");
+    }
+  }
+
+  async function selectBusiness(businessId, seedData) {
+    if (!client || !session || !businessId) return;
+    const business = await client
+      .from("businesses")
+      .select("id,name,business_type,currency,vat_registered")
+      .eq("id", businessId)
+      .single();
+    if (business.error) {
+      setStatus("Could not open that business: " + describeError(business.error), "error");
+      return;
+    }
+    const snapshot = await client
+      .from("workspace_snapshots")
+      .select("data,version,updated_at")
+      .eq("business_id", businessId)
+      .single();
+    if (snapshot.error) {
+      setStatus("Could not load workspace data: " + describeError(snapshot.error), "error");
+      return;
+    }
+
+    activeBusiness = business.data;
+    workspaceVersion = Number(snapshot.data.version);
+    conflict = false;
+    try { localStorage.setItem(BUSINESS_KEY, activeBusiness.id); } catch (_) {}
+    populateBusinesses([activeBusiness]);
+    if ($("cloudBusinessSelect")) {
+      $("cloudBusinessSelect").innerHTML = "";
+      const option = document.createElement("option");
+      option.value = activeBusiness.id;
+      option.textContent = activeBusiness.name;
+      $("cloudBusinessSelect").appendChild(option);
+    }
+    getApp().setBusinessSettings(activeBusiness);
+    if (seedData) {
+      const saved = await client.rpc("save_workspace", {
+        p_business_id: activeBusiness.id,
+        p_data: seedData,
+        p_expected_version: workspaceVersion
+      });
+      if (saved.error) {
+        setStatus("Business created, but the local records could not be imported: " + describeError(saved.error) + ". Reload the workspace before trying again.", "error");
+        return;
+      }
+      const row = Array.isArray(saved.data) ? saved.data[0] : saved.data;
+      workspaceVersion = Number(row?.version || workspaceVersion + 1);
+      applyingRemote = true;
+      getApp().applyWorkspace(seedData);
+      applyingRemote = false;
+    } else {
+      applyingRemote = true;
+      getApp().applyWorkspace(snapshot.data.data);
+      applyingRemote = false;
+    }
+    setStatus("Cloud workspace ready · version " + workspaceVersion + " · changes sync automatically.", "success");
+    showPanel("cloudWorkspaceControls", true);
+  }
+
+  async function createWorkspace() {
+    if (!client || !session) return setStatus("Sign in before creating a workspace.", "error");
+    const name = ($("cloudBusinessName")?.value || "").trim();
+    const type = $("cloudBusinessType")?.value || "Other service business";
+    const currency = $("cloudBusinessCurrency")?.value || "GBP";
+    const vat = $("cloudBusinessVat")?.value === "Yes";
+    if (!name) return setStatus("Enter a business name.", "error");
+
+    const importLocal = !!$("cloudImportLocalData")?.checked;
+    let localData = null;
+    if (importLocal) {
+      try { localData = getApp().getWorkspace(); }
+      catch (error) { return setStatus(describeError(error), "error"); }
+    }
+    const message = importLocal
+      ? "Create this cloud workspace and import the records currently in this browser? Only proceed when those records belong to this business and are safe to upload. A local backup is recommended first."
+      : "Create this cloud workspace with an empty set of records? Existing browser records will stay local and will not be uploaded.";
+    if (!window.confirm(message)) return;
+
+    try {
+      setStatus("Creating your business workspace…", "info");
+      const result = await client.rpc("create_business_with_owner", {
+        p_name: name,
+        p_business_type: type,
+        p_currency: currency,
+        p_vat_registered: vat
+      });
+      if (result.error) throw result.error;
+      const businessId = result.data;
+      if (!businessId) throw new Error("Supabase did not return a business ID.");
+      await loadBusinessListWithoutAutoOpen();
+      await selectBusiness(businessId, localData);
+    } catch (error) {
+      setStatus("Could not create the workspace: " + describeError(error), "error");
+    }
+  }
+
+  async function loadBusinessListWithoutAutoOpen() {
+    const result = await client
+      .from("businesses")
+      .select("id,name,business_type,currency,vat_registered,created_at")
+      .order("created_at", { ascending: true });
+    if (result.error) throw result.error;
+    const select = $("cloudBusinessSelect");
+    if (select) {
+      select.innerHTML = "";
+      (result.data || []).forEach((business) => {
+        const option = document.createElement("option");
+        option.value = business.id;
+        option.textContent = business.name;
+        select.appendChild(option);
+      });
+    }
+  }
+
+  async function changeBusiness() {
+    const id = $("cloudBusinessSelect")?.value;
+    if (!id || (activeBusiness && id === activeBusiness.id)) return;
+    clearTimeout(saveTimer);
+    if (queuedSnapshot && !conflict) await flushSave();
+    await selectBusiness(id);
+  }
+
+  function queueSave(data) {
+    if (applyingRemote || !client || !session || !activeBusiness || conflict) return;
+    queuedSnapshot = clone(data);
+    setStatus("Changes saved locally · cloud sync pending…", "info");
+    clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(flushSave, 1000);
+  }
+
+  async function flushSave() {
+    if (saving || !queuedSnapshot || !client || !session || !activeBusiness || conflict) return;
+    saving = true;
+    clearTimeout(saveTimer);
+    const payload = queuedSnapshot;
+    queuedSnapshot = null;
+    const expectedVersion = workspaceVersion;
+    setStatus("Syncing your latest changes…", "info");
+    try {
+      const result = await client.rpc("save_workspace", {
+        p_business_id: activeBusiness.id,
+        p_data: payload,
+        p_expected_version: expectedVersion
+      });
+      if (result.error) {
+        const code = result.error.code || "";
+        if (code === "40001" || /WORKSPACE_VERSION_CONFLICT/i.test(describeError(result.error))) {
+          conflict = true;
+          queuedSnapshot = null;
+          setStatus("Sync paused: another session changed this workspace. Download a local backup, then reload the latest cloud version to continue.", "error");
+          showPanel("cloudConflictActions", true);
+        } else {
+          queuedSnapshot = payload;
+          setStatus("Cloud sync failed; your browser copy is still saved. " + describeError(result.error), "error");
+        }
+      } else {
+        const row = Array.isArray(result.data) ? result.data[0] : result.data;
+        workspaceVersion = Number(row?.version || expectedVersion + 1);
+        setStatus("All changes synced · version " + workspaceVersion + ".", "success");
+      }
+    } catch (error) {
+      queuedSnapshot = payload;
+      setStatus("Cloud sync failed; your browser copy is still saved. " + describeError(error), "error");
+    } finally {
+      saving = false;
+      if (queuedSnapshot && !conflict && client && session && activeBusiness) {
+        saveTimer = window.setTimeout(flushSave, 500);
+      }
+    }
+  }
+
+  async function reloadCloudWorkspace() {
+    if (!activeBusiness) return;
+    const confirm = window.confirm("Reload the latest cloud workspace? Any unsynced changes in this browser will be replaced. Download a local backup first if you need to keep them.");
+    if (!confirm) return;
+    queuedSnapshot = null;
+    clearTimeout(saveTimer);
+    await selectBusiness(activeBusiness.id);
+    showPanel("cloudConflictActions", false);
+  }
+
+  async function saveBusinessSettings(settings) {
+    if (!client || !session || !activeBusiness) return;
+    const result = await client
+      .from("businesses")
+      .update({
+        name: settings.name,
+        business_type: settings.type,
+        currency: settings.currency,
+        vat_registered: settings.vat === "Yes",
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", activeBusiness.id);
+    if (result.error) {
+      setStatus("Workspace data synced, but business settings were not updated: " + describeError(result.error), "error");
+      return;
+    }
+    activeBusiness = { ...activeBusiness, name: settings.name, business_type: settings.type, currency: settings.currency, vat_registered: settings.vat === "Yes" };
+    setStatus("Business profile updated.", "success");
+  }
+
+  function getPhotoPath(jobId, photoId, extension) {
+    if (!activeBusiness) throw new Error("Select a cloud business before uploading job photos.");
+    return activeBusiness.id + "/" + String(jobId) + "/" + String(photoId) + "." + (extension || "jpg");
+  }
+
+  async function uploadJobPhoto(jobId, photoId, file) {
+    if (!client || !session || !activeBusiness) throw new Error("Sign in to a cloud workspace to upload job photos.");
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = getPhotoPath(jobId, photoId, ext);
+    const result = await client.storage.from(PHOTO_BUCKET).upload(path, file, {
+      upsert: true,
+      contentType: file.type || "image/jpeg"
+    });
+    if (result.error) throw result.error;
+    return path;
+  }
+
+  async function getJobPhotoUrl(path, expiresIn) {
+    if (!client || !session) throw new Error("Sign in to view cloud job photos.");
+    const result = await client.storage.from(PHOTO_BUCKET).createSignedUrl(path, expiresIn || 300);
+    if (result.error) throw result.error;
+    return result.data.signedUrl;
+  }
+
+  async function deleteJobPhoto(path) {
+    if (!client || !session) throw new Error("Sign in to delete cloud job photos.");
+    const result = await client.storage.from(PHOTO_BUCKET).remove([path]);
+    if (result.error) throw result.error;
+  }
+
+  window.TradeflowCloud = {
+    initialise,
+    connectCloud,
+    signUp,
+    signIn,
+    signOut,
+    createWorkspace,
+    changeBusiness,
+    queueSave,
+    flushSave,
+    reloadCloudWorkspace,
+    saveBusinessSettings,
+    uploadJobPhoto,
+    getJobPhotoUrl,
+    deleteJobPhoto,
+    isConnected: () => !!client && !!session && !!activeBusiness,
+    isApplyingRemote: () => applyingRemote
+  };
+})();
