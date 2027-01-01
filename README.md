@@ -109,6 +109,13 @@ The static bundle and response headers are validated in GitHub Actions. The repo
 
 Do not use this prototype as a live system of record for sensitive or real customer data until actual hosted Auth/API flows, backup/restore, deployment and operational security have been verified.
 
+## Customer discovery and launch documents
+
+- [Customer discovery playbook](docs/customer-discovery-playbook.md) — target group, interview flow, outreach and evidence to collect.
+- [UK competitor landscape](docs/competitor-landscape.md) — public pricing and feature snapshot checked 1 January 2027; use as a starting point, not a substitute for interviews.
+- [Pilot and launch readiness checklist](docs/pilot-launch-checklist.md) — engineering, infrastructure, pilot and public-launch gates.
+- [Privacy notice draft](docs/privacy-notice-draft.md), [data processing addendum draft](docs/data-processing-addendum-draft.md) and [terms draft](docs/terms-of-service-draft.md) — working documents with placeholders; **not ready to publish or sign** and need real operator details and legal review.
+
 ## Production roadmap
 
 1. Test tenant isolation and concurrent saves using two authenticated accounts.
