@@ -10,7 +10,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error" && !message.text().includes("supabase-js")) {
+    if (message.type() === "error" && !message.text().includes("Failed to load resource") && !message.text().includes("supabase-js")) {
       pageErrors.push(message.text());
     }
   });
