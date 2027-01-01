@@ -1654,6 +1654,20 @@ menu.hidden=!menu.hidden;
 trigger.setAttribute("aria-expanded",String(!menu.hidden));
 }
 document.addEventListener("click",e=>{if(!e.target.closest("#mobileNavWrap"))closeMobileMore()});
+function showTradeflowWelcome(){
+document.body.classList.remove("enquiry-focus","customer-focus","job-focus");
+const welcome=$("welcomeScreen"),app=$("appShell");
+if(welcome)welcome.hidden=false;
+if(app)app.hidden=true;
+window.scrollTo({top:0,behavior:"instant"});
+}
+function showTradeflowApp(){
+const welcome=$("welcomeScreen"),app=$("appShell");
+if(welcome)welcome.hidden=true;
+if(app)app.hidden=false;
+document.body.classList.remove("enquiry-focus","customer-focus","job-focus");
+}
+window.TradeflowUI={showWelcome:showTradeflowWelcome,showApp:showTradeflowApp};
 function showPage(id){
 document.body.classList.remove("enquiry-focus","customer-focus","job-focus");
 document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
