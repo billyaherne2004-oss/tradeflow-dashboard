@@ -97,15 +97,15 @@ The JSON workspace is a transitional approach. Before scaling to high-volume bus
 
 ### Static deployment bundle
 
-The repository now has a Cloudflare Pages build path:
+The repository now has a Cloudflare Workers static-asset deployment path:
 - Build command: `node scripts/build-static-site.mjs`
-- Build output directory: `dist`
+- Deploy command: `npx wrangler deploy`
+- Wrangler publishes the `dist/` directory configured in `wrangler.jsonc`.
 - The bundle includes only `index.html`, `js/tradeflow-cloud.js` and the `_headers` security-header file. It deliberately excludes migrations, tests and internal documentation.
-- Cloudflare Pages can import a GitHub repository and deploy a plain static HTML site without a framework build preset.
 
-For a controlled beta, configure the Cloudflare Pages production branch as `refinement/product-foundations`. Do not point a live deployment at `main` until the draft PR is reviewed and deliberately merged. After deployment, add the resulting `https://<project>.pages.dev/**` URL to Supabase Authentication → URL Configuration → Redirect URLs. No custom domain has been purchased or configured.
+The controlled beta Worker is connected to GitHub. Its production branch must be `refinement/product-foundations`, not `main`. After confirming the actual deployed `workers.dev` origin, add that origin plus `/**` to Supabase Authentication → URL Configuration → Redirect URLs. No custom domain or SMTP sender has been configured. The initial manual deployment was made from `main` with default settings; use the runbook to correct the branch and static build configuration before relying on the deployment.
 
-The static bundle and response headers are validated in GitHub Actions. The repository still has no live customer-facing deployment; the Cloudflare account must authorise GitHub access and create the Pages project.
+The static bundle and response headers are validated in GitHub Actions. This is a technical beta deployment, not a customer-ready production service.
 
 Do not use this prototype as a live system of record for sensitive or real customer data until actual hosted Auth/API flows, backup/restore, deployment and operational security have been verified.
 
@@ -114,7 +114,7 @@ Do not use this prototype as a live system of record for sensitive or real custo
 - [Customer discovery playbook](docs/customer-discovery-playbook.md) — target group, interview flow, outreach and evidence to collect.
 - [UK competitor landscape](docs/competitor-landscape.md) — public pricing and feature snapshot checked 1 January 2027; use as a starting point, not a substitute for interviews.
 - [Pilot and launch readiness checklist](docs/pilot-launch-checklist.md) — engineering, infrastructure, pilot and public-launch gates.
-- [Cloudflare Pages deployment runbook](docs/cloudflare-pages-deployment.md) — GitHub connection, build settings and Supabase redirect steps.
+- [Cloudflare Workers deployment runbook](docs/cloudflare-workers-deployment.md) — branch, static asset build settings and Supabase redirect steps.
 - [Hosted Supabase test runbook](docs/hosted-supabase-test-runbook.md) — two-account, photo, recovery and concurrency checks.
 - [Privacy notice draft](docs/privacy-notice-draft.md), [data processing addendum draft](docs/data-processing-addendum-draft.md) and [terms draft](docs/terms-of-service-draft.md) — working documents with placeholders; **not ready to publish or sign** and need real operator details and legal review.
 
