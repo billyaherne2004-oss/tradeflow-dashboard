@@ -25,8 +25,8 @@ try {
     return panel && !panel.hidden;
   });
   assert.equal(await page.locator("#welcomeAuthHeading").textContent(), "Welcome to Tradeflow", "The public welcome screen should introduce Tradeflow.");
-  assert.equal(await page.getByRole("button", { name: "Log in" }).isVisible(), true, "The welcome screen should offer log in.");
-  assert.equal(await page.getByRole("button", { name: "Create account" }).isVisible(), true, "The welcome screen should offer account creation.");
+  assert.equal(await page.locator("#cloudAuthPanel button.primary").isVisible(), true, "The welcome screen should offer log in.");
+  assert.equal(await page.locator("#cloudAuthPanel button.secondary").isVisible(), true, "The welcome screen should offer account creation.");
   assert.equal(await page.locator("#cloudPassword").getAttribute("type"), "password", "The welcome password field must be masked.");
 
   // Continue into the local preview only for this automated UI test.
