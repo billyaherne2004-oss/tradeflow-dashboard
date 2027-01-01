@@ -140,7 +140,7 @@ try {
   assert.ok(csvText.includes('"Customer, ""One""\nLtd"'), "CSV exports should quote commas, quotes and line breaks.");
   assert.ok(csvText.includes('"' + "'=HYPERLINK"), "CSV exports should neutralise formula-like customer text.");
   assert.ok(csvText.includes("history"), "CSV exports should preserve nested record fields.");
-  assert.match(await page.locator("#csvExportStatus").textContent(), /Downloaded 1 customers record/, "CSV export should announce the number of exported rows.");
+  assert.match(await page.locator("#csvExportStatus").textContent(), /Downloaded 1 row from Customers/, "CSV export should announce the number of exported rows.");
 
   await page.locator("#csvExportType").selectOption("all");
   const [allCsvDownload] = await Promise.all([
