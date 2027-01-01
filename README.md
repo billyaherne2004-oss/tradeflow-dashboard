@@ -1,57 +1,94 @@
 # Tradeflow
 
-Tradeflow is a browser-based prototype of a business management workspace for independent trades and service businesses.
+Tradeflow is a browser-based business management workspace prototype for independent trades and service businesses.
 
-It is currently a single-page HTML, CSS and JavaScript application. No build step or third-party JavaScript package is required to preview the prototype.
+The current interface is a single-page HTML, CSS and JavaScript application. It can run locally without a frontend build step.
 
-## Run the prototype
+## Run locally
 
-1. Download or clone this repository.
-2. Open `index.html` in a modern desktop browser.
-3. Use **Settings → Download backup** to export the records stored in that browser.
+Use a local web server rather than opening `index.html` directly. From the extracted project folder on Windows:
 
-The application is designed to run locally. A local preview is not the same as a hosted, multi-user SaaS product.
+```powershell
+py -m http.server 4173
+```
 
-## Implemented prototype areas
+Then open `http://localhost:4173` in Chrome. This also gives Supabase Auth a normal localhost redirect origin when you configure it in the Supabase dashboard.
 
-- **Overview:** operational KPIs, priorities, schedule and recent enquiries.
-- **Enquiries:** lead pipeline, statuses, priorities, sources, follow-up dates and contact history.
-- **Customers:** customer directory, customer profiles, related work and account balances.
-- **Quotes:** itemised quote builder, VAT calculation, quote statuses, print/email hand-off and conversion to jobs.
-- **Jobs:** job records, scheduling, status tracking, costs, profitability, payments and job photos.
-- **Calendar:** month, week and list views for jobs and events.
-- **Follow-ups:** due, overdue, upcoming and completed reminders, including linked records.
-- **Invoices:** invoice creation from jobs, printing, email-client hand-off and payment recording.
-- **Revenue:** operational payment summaries, payment history and outstanding job balances.
-- **Website profile:** locally saved business details intended as a draft for a future public website.
-- **Business assistant:** a rule-based demonstration using preset responses; it is not connected to a live AI service.
-- **Settings:** business preferences, demo data, and backup/restore.
+## Implemented prototype work areas
 
-## Important prototype limitations
+- Overview dashboard, operational KPIs and priorities.
+- Enquiry pipeline, statuses, priority, source and follow-up dates.
+- Customer directory, customer profiles and contact history.
+- Itemised quotations, VAT calculation, quote status and quote-to-job conversion.
+- Job scheduling, conflict checks, job costs, profitability, payments and job photos.
+- Month, week and list calendar views.
+- Linked follow-up reminders.
+- Invoice creation from jobs, print/email hand-off and payment recording.
+- Operational revenue summaries.
+- Local website profile draft.
+- Rule-based business assistant preview.
+- Settings, demo data, backup and restore.
 
-The current version stores operational records in the browser's `localStorage` and job photos in browser IndexedDB.
+## Local preview and cloud mode
 
-That means:
+Without Supabase credentials, Tradeflow continues to use browser storage for its preview data.
 
-- Data stays in the current browser profile and is not automatically shared across devices.
-- There is no user authentication, staff access control or secure multi-business data separation.
-- Local browser storage is not encrypted by Tradeflow.
-- The Website Profile is a local draft; it does not publish or host a website.
-- The assistant uses preset, rule-based responses and does not call an AI model.
-- Email actions hand off to the user's email application; invoices and quotes are not automatically dispatched.
-- Tradeflow does not collect online payments or manage subscriptions in this prototype.
-- Revenue figures are operational summaries based on entered job values and payment records, not formal accounts, tax calculations or bookkeeping.
+The Settings page now includes an optional cloud connection flow. Once a Supabase project is configured and the migration has been applied, the app supports:
+- Email/password sign-up and sign-in.
+- Creating a business workspace with an owner membership.
+- Loading a business workspace from Supabase.
+- Debounced, version-checked cloud saves.
+- Conflict detection when another session has saved a newer version.
+- A local browser snapshot before a cloud workspace is loaded.
 
-**Do not use this prototype as a live system of record or enter sensitive customer, payment or personal information.** Export backups before replacing or restoring demo records.
+The cloud client uses the official Supabase JavaScript v2 browser CDN bundle. See the Supabase installation docs: https://supabase.com/docs/reference/javascript/installing.
 
-## Suggested production roadmap
+### Configure Supabase
 
-1. Add automated tests for the core enquiry-to-payment workflows.
-2. Introduce a secure hosted database and authentication.
-3. Enforce tenant isolation so each business can only access its own records.
-4. Add server-side authorisation, validation, audit logging and secure file storage.
-5. Deploy the public website/profile feature.
-6. Integrate live AI with explicit customer-data controls.
-7. Add subscription billing, onboarding and support workflows.
+1. Create a Supabase project.
+2. Apply `supabase/migrations/20270101000100_tradeflow_cloud_foundation.sql` in the Supabase SQL Editor.
+3. In Supabase **Project Settings → API**, copy the Project URL and the **publishable** key (or legacy `anon` key).
+4. In Supabase **Authentication → URL Configuration**, add `http://localhost:4173` to the allowed redirect URLs and set an appropriate Site URL.
+5. In **Authentication → Providers**, enable Email/password sign-in. Choose whether email confirmation is required.
+6. Start Tradeflow using the local web server command above.
+7. Open **Settings → Cloud account & sync**, enter the Project URL and publishable key, then connect.
+8. Create an account and verify the email address if required.
+9. Create a business workspace. The import checkbox is enabled by default; review your local records before confirming that they belong in the new cloud workspace.
 
-Production deployment should follow security, privacy, backup and recovery testing rather than treating the local prototype as production-ready.
+**Only use a Supabase publishable key in the browser. Never paste a secret key or `service_role` key into Tradeflow or commit it to GitHub.** Publishable keys are designed for public clients and must be paired with Auth and RLS; secret keys bypass RLS and belong only in trusted backend environments. See https://supabase.com/docs/guides/getting-started/api-keys and https://supabase.com/docs/guides/database/secure-data.
+
+## Data and security model
+
+The first cloud migration creates:
+- `businesses` and `business_memberships`.
+- A versioned `workspace_snapshots` JSON document per business.
+- RLS policies restricting reads to authenticated business members.
+- Checked RPCs for workspace creation and optimistic-concurrency saves.
+- A private `tradeflow-job-photos` Storage bucket with business-folder policies.
+
+The single JSON workspace is a transitional approach to get the existing prototype online with minimal rewrite. It is capped at 5 MB. Before scaling to large teams or high-volume businesses, migrate enquiries, customers, quotes, jobs, follow-ups, events and invoices into separate relational tables with foreign keys and audit fields.
+
+## Important limitations
+
+This is not yet production-ready:
+- The SQL migration has not been applied to a live Supabase project in this session.
+- Database tests have been added but have not been run against Supabase.
+- Tenant isolation needs explicit two-account testing before real data is used.
+- Job photos still use the existing browser IndexedDB workflow; the private Storage bucket and cloud upload helper are foundations, not a completed photo migration.
+- Staff invitations, role management, password recovery and account deletion flows are not complete.
+- Stripe/subscription billing is not integrated.
+- The Website Profile is a local draft and does not publish a website.
+- The Business Assistant is rule-based and is not connected to a live AI model.
+- Email actions open the user's email application; Tradeflow does not automatically deliver invoices or quotes.
+- Revenue summaries are operational figures, not bookkeeping, tax calculations or formal accounts.
+- Until a hosted deployment and security review are complete, do not use the local prototype as a live system of record or enter sensitive customer, payment or personal information.
+
+## Next production steps
+
+1. Apply and test the Supabase migration, including adversarial tenant-isolation tests.
+2. Finish private cloud photo upload and signed URL display.
+3. Add password recovery, member invitations and role-based access.
+4. Add automated browser tests for enquiry → quote → job → invoice → payment.
+5. Deploy the app over HTTPS and configure Auth redirect URLs.
+6. Add subscription billing and server-side webhook handling.
+7. Complete privacy, data export/deletion, backup/restore and operational security reviews.
