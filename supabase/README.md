@@ -73,8 +73,10 @@ The first folder must be a valid business UUID. Storage policies check that the 
 - SECURITY DEFINER helpers live in the non-exposed `private` schema and validate membership using `auth.uid()`.
 - Membership creation is restricted to adding the caller as owner of a business they created. Staff invitations and role changes are not yet available.
 - The frontend must never trust a business ID supplied by the browser; database policies check membership on every read/write.
-- Supabase's current security issue checks report no findings. Performance informational notices (including unused-index notices on a new database) are not security vulnerabilities.
+- Supabase's database security checks report no RLS policy findings. The Auth checks report that leaked-password protection is disabled; review this before onboarding external users. Performance informational notices about unused indexes on a new, lightly used database are not security vulnerabilities.
 
 ## Validation still required
 
-The hosted schema, migration history, function security modes, RLS policies and bucket were inspected after deployment. Before real data use, run hosted, adversarial tenant-isolation tests with two authenticated accounts and test concurrent saves from two sessions.
+The hosted schema, migration history, function security modes, RLS policies and private bucket were inspected after deployment. A rollback-only hosted database test with two temporary Auth identities passed 13/13 database-level RLS checks. This did not exercise real browser sign-in or bearer-token calls through the hosted Data API.
+
+Before real data use, sign up two separate accounts in the app and test business/workspace Data API reads and writes, private photo upload/download, password recovery, and concurrent saves using both real sessions.
