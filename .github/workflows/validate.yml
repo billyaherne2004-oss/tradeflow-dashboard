@@ -34,7 +34,11 @@ jobs:
           version: latest
       - name: Validate Supabase local configuration
         run: supabase config validate
-      - name: Start local Supabase database
-        run: supabase db start
+      - name: Start local Supabase stack
+        run: supabase start
+      - name: Reset local database from migrations
+        run: supabase db reset
+      - name: Run Auth, Data API and Storage integration tests
+        run: node scripts/supabase-api-smoke.mjs
       - name: Run Supabase database tests
         run: supabase test db
