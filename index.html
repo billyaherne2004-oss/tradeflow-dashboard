@@ -2920,7 +2920,7 @@ return String(value);
 }
 function csvEscape(value){
 let text=csvExportValue(value);
-if(typeof value==="string"&&/^\\s*[=+@-]/.test(text))text="'"+text;
+if(typeof value==="string"&&/^\s*[=+@-]/.test(text))text="'"+text;
 return '"'+text.replace(/"/g,'""')+'"';
 }
 function exportCsv(){
@@ -2949,8 +2949,8 @@ if(status)status.textContent="There are no "+label.toLowerCase()+" records to ex
 return;
 }
 const columns=[...new Set(rows.flatMap(row=>Object.keys(row)))];
-const csv=[columns.map(csvEscape).join(","),...rows.map(row=>columns.map(key=>csvEscape(row[key])).join(","))].join("\\r\\n")+"\\r\\n";
-const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+const csv=[columns.map(csvEscape).join(","),...rows.map(row=>columns.map(key=>csvEscape(row[key])).join(","))].join("\r\n")+"\r\n";
+const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
 const url=URL.createObjectURL(blob),anchor=document.createElement("a");
 const suffix=today();
 anchor.href=url;
