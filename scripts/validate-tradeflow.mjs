@@ -19,7 +19,7 @@ for (const [index, source] of inlineScripts.entries()) {
 }
 assert.doesNotThrow(() => new Function(cloud), "Cloud adapter must parse.");
 for (const header of ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Referrer-Policy: strict-origin-when-cross-origin", "Permissions-Policy: camera=(), microphone=(), geolocation=()"]) {
-  assert.ok(hostingHeaders.includes(header), "Cloudflare Pages must set " + header + ".");
+  assert.ok(hostingHeaders.includes(header), "Cloudflare deployment must set " + header + ".");
 }
 
 assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/, "Supabase v2 browser bundle must be loaded.");
@@ -39,6 +39,14 @@ assert.ok(cloud.includes("client.storage.from(PHOTO_BUCKET).download(path)"), "C
 assert.match(html, /formatVersion:3/, "New backups must use the photo-complete version 3 format.");
 assert.ok(html.includes("window.TradeflowCloud.downloadJobPhoto(photo.storagePath)"), "Backup export must include private cloud photo bytes.");
 assert.ok(html.includes("window.TradeflowCloud.uploadJobPhoto(photo.jobId,photo.id,blob)"), "Cloud restore must upload photo bytes into the active workspace.");
+assert.match(html, /function exportCsv\\(/, "Business data CSV export must be available.");
+assert.match(html, /id="csvExportType"/, "CSV export must let users choose a record group.");
+assert.match(html, /text\\/csv;charset=utf-8/, "CSV export must use a UTF-8 CSV Blob.");
+assert.match(html, /record_type:entry\\[0\\]/, "Combined CSV exports must retain each row's record type.");
+assert.match(html, /function csvEscape\\(/, "CSV values must be escaped before download.");
+assert.ok(html.includes('if(typeof value==="string"&&/^\\s*[=+@-]/.test(text)'), "CSV export must guard against spreadsheet formula injection.");
+assert.ok(html.includes('new Blob(["\\uFEFF",csv]'), "CSV exports must include a UTF-8 BOM.");
+
 
 
 const markup = html
