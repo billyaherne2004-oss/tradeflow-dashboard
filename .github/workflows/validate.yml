@@ -40,5 +40,7 @@ jobs:
         run: supabase db reset
       - name: Run Auth, Data API and Storage integration tests
         run: node scripts/supabase-api-smoke.mjs
+      - name: Validate Supabase API integration test script
+        run: node --check scripts/supabase-api-smoke.mjs
       - name: Run Supabase database tests
         run: supabase test db
