@@ -25,6 +25,16 @@ for (const header of ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY"
 assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/, "Supabase v2 browser bundle must be loaded.");
 assert.match(html, /src="\.\/js\/tradeflow-cloud\.js"/, "Cloud adapter must be loaded.");
 assert.match(html, /window\.TradeflowApp\s*=/, "App bridge must be present.");
+assert.match(html, /id="welcomeScreen"/, "Public Tradeflow welcome screen must be present.");
+assert.match(html, /id="appShell" hidden/, "Business app shell must be hidden until a cloud workspace is authenticated.");
+assert.match(html, /id="cloudAuthPanel"/, "Welcome screen must contain the existing sign-in and create-account form.");
+assert.match(html, /onclick="TradeflowCloud\.signIn\(\)"/, "Welcome screen must offer sign-in.");
+assert.match(html, /onclick="TradeflowCloud\.signUp\(\)"/, "Welcome screen must offer account creation.");
+assert.match(html, /id="cloudContinueButton"/, "Signed-in users must be able to return from account management to their workspace.");
+assert.match(html, /function showTradeflowWelcome\(/, "The unauthenticated welcome route must be available.");
+assert.match(html, /function showTradeflowApp\(/, "Authenticated workspace routing must be available.");
+assert.match(cloud, /window\.TradeflowUI\.showApp\(\)/, "A cloud workspace must open the app only after it is selected.");
+assert.match(cloud, /window\.TradeflowUI\.showWelcome\(\)/, "Sign-out and unauthenticated states must return to the welcome screen.");
 assert.match(cloud, /create_business_with_owner/, "Cloud onboarding RPC must be used.");
 assert.match(cloud, /save_workspace/, "Versioned workspace save RPC must be used.");
 assert.match(html, /id="cloudMigrationNotice"/, "Cloud setup notice must have a stable element ID.");
