@@ -39,6 +39,25 @@
     }
   }
 
+  function updateCloudMigrationNotice() {
+    const notice = $("cloudMigrationNotice");
+    if (!notice) return;
+
+    if (client && session && activeBusiness) {
+      notice.hidden = true;
+      return;
+    }
+
+    notice.hidden = false;
+    if (client && session) {
+      notice.textContent = "Your Supabase account is connected. Create or select a business workspace to start syncing its records.";
+    } else if (client) {
+      notice.textContent = "Your Supabase project is configured. Sign in or create your Tradeflow account to open a cloud workspace.";
+    } else {
+      notice.textContent = "Cloud sync is optional. Connect a Supabase project with the Tradeflow database migration applied, then sign in and open a business workspace to sync your records.";
+    }
+  }
+
   function setStatus(message, kind) {
     const node = $("cloudStatus");
     if (node) {
@@ -52,6 +71,7 @@
         ? "Signed in and connected to a cloud business workspace"
         : "This browser is currently using local preview data";
     }
+    updateCloudMigrationNotice();
   }
 
   function showPanel(id, visible) {
