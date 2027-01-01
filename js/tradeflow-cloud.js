@@ -7,6 +7,13 @@
   const CONFIG_KEY = "tradeflowSupabaseConfig";
   const BUSINESS_KEY = "tradeflowActiveBusinessId";
   const PHOTO_BUCKET = "tradeflow-job-photos";
+
+  // This is a public browser key, designed to be used in client-side apps.
+  // Never replace it with a Supabase secret or service_role key.
+  const DEFAULT_SUPABASE_CONFIG = Object.freeze({
+    url: "https://hvozrdejbiautknkledl.supabase.co",
+    key: "sb_publishable_EVZ-QEoGWy-5oXPAMrn4VA_8eknniIG"
+  });
   let client = null;
   let session = null;
   let activeBusiness = null;
@@ -25,8 +32,11 @@
   const clone = (value) => JSON.parse(JSON.stringify(value));
 
   function configFromStorage() {
-    try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || "null"); }
-    catch (_) { return null; }
+    try {
+      return JSON.parse(localStorage.getItem(CONFIG_KEY) || "null") || DEFAULT_SUPABASE_CONFIG;
+    } catch (_) {
+      return DEFAULT_SUPABASE_CONFIG;
+    }
   }
 
   function setStatus(message, kind) {
@@ -174,7 +184,12 @@
     }
     try {
       setStatus("Creating your account…", "info");
-      const result = await client.auth.signUp({ email, password });
+      const redirectTo = window.location.origin + window.location.pathname;
+      const result = await client.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: redirectTo }
+      });
       if (result.error) throw result.error;
       if (result.data.session) {
         session = result.data.session;
