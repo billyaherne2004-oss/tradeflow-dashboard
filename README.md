@@ -74,7 +74,7 @@ This is not yet production-ready:
 - The SQL migration has not been applied to a live Supabase project in this session.
 - Database tests have been added but have not been run against Supabase.
 - Tenant isolation needs explicit two-account testing before real data is used.
-- Job photos still use the existing browser IndexedDB workflow; the private Storage bucket and cloud upload helper are foundations, not a completed photo migration.
+- In local preview, job photo binaries are stored in browser IndexedDB. In cloud mode, photos upload to the private Supabase Storage bucket and their object paths sync with the job record; the UI uses short-lived signed URLs to display them. This requires the Storage migration to be applied first. The current JSON backup does not download the binary objects stored in Supabase, so cloud-photo backup/export still needs a dedicated implementation.
 - Staff invitations, role management, password recovery and account deletion flows are not complete.
 - Stripe/subscription billing is not integrated.
 - The Website Profile is a local draft and does not publish a website.
