@@ -15,7 +15,7 @@ try {
     }
   });
   // The local-preview smoke test does not need to call the live Supabase CDN.
-  await page.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: "window.supabase = undefined;" }));
   await page.goto("http://127.0.0.1:4173", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#overview.page.active");
 
