@@ -17,6 +17,7 @@ Be explicit with every pilot user:
 - [x] Desktop and mobile local browser tests cover navigation and the enquiry → accepted quote → job → invoice → payment workflow.
 - [x] Database pgTAP suite passes locally in GitHub Actions (52 assertions in the current suite before the latest photo-backup additions).
 - [x] Hosted database/RLS adversarial test passed 13/13 rollback-only checks with two simulated identities.
+- [ ] Full local Auth, Data API and Storage integration test passes in CI using two temporary, separately signed-in test accounts.
 - [x] Hosted public tables have RLS enabled and private photo storage policies are deployed.
 - [ ] Latest CI run passes the expanded cloud photo backup/restore end-to-end test.
 - [ ] Test real sign-up, email confirmation, sign-in, password reset and sign-out in the hosted app.
