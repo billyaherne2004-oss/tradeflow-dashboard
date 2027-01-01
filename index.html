@@ -987,6 +987,46 @@ textarea:focus-visible{
 </style>
 
 <style id="tradeflow-cloud-account-ui">
+.welcome-screen{min-height:100vh;padding:0 5vw 30px;background:radial-gradient(circle at 12% 18%,#e7efff 0,transparent 31%),radial-gradient(circle at 88% 78%,#e8f5f0 0,transparent 29%),#f7f9fc;color:#202b40}
+.welcome-header{max-width:1240px;margin:0 auto;padding:28px 0;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.welcome-brand{font-size:27px;font-weight:850;letter-spacing:-1.5px;color:#202b40}.welcome-brand span{color:#3269df}
+.welcome-header-note{display:flex;align-items:center;gap:10px;color:#647187;font-size:12px}
+.welcome-header-note button{font-weight:700}
+.welcome-layout{max-width:1240px;margin:30px auto 0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(360px,.9fr);gap:clamp(30px,6vw,84px);align-items:center}
+.welcome-copy{padding:18px 0 32px}
+.welcome-kicker{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border-radius:99px;background:#eaf1ff;color:#3269df;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.welcome-copy h1{max-width:650px;margin:24px 0 18px;font-size:clamp(38px,5vw,62px);line-height:1.04;letter-spacing:-2.8px;color:#1d2a40}
+.welcome-copy>p{max-width:570px;margin:0;color:#637189;font-size:16px;line-height:1.75}
+.welcome-benefits{display:grid;gap:17px;margin:32px 0 0;max-width:550px}
+.welcome-benefit{display:flex;align-items:flex-start;gap:13px}
+.welcome-benefit-icon{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#eaf1ff;color:#3269df;font-size:16px;font-weight:800}
+.welcome-benefit strong{display:block;font-size:13px;margin:1px 0 4px;color:#26354b}
+.welcome-benefit span{display:block;color:#778397;font-size:12px;line-height:1.55}
+.welcome-workflow{max-width:560px;margin-top:34px;padding:18px 19px;background:#fff;border:1px solid #e7ecf4;border-radius:13px;box-shadow:0 8px 28px #172b4d08}
+.welcome-workflow-label{font-size:10px;font-weight:800;letter-spacing:1px;color:#8b97a9;margin-bottom:14px}
+.welcome-workflow-steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.welcome-workflow-step{padding:8px 10px;border:1px solid #e8edf4;border-radius:8px;background:#fbfcff;font-size:11px;font-weight:700;color:#43516a}
+.welcome-workflow-arrow{color:#9aa6b7;font-size:12px}
+.welcome-auth-card{background:#fff;border:1px solid #e7ecf4;border-radius:18px;padding:26px;box-shadow:0 18px 55px #1c315017}
+.welcome-auth-card h2{font-size:23px;letter-spacing:-.6px;margin:7px 0}
+.welcome-auth-intro{font-size:12px;color:#778397;line-height:1.6;margin:0 0 14px}
+.welcome-auth-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.1px;color:#3269df}
+.welcome-auth-card .cloud-status{margin:14px 0}
+.welcome-auth-card .cloud-auth-panel,.welcome-auth-card .cloud-signed-in{padding:16px;margin:12px 0;background:#f8faff}
+.welcome-auth-card .cloud-config-grid{grid-template-columns:minmax(0,1fr);gap:0}
+.welcome-auth-card .cloud-config-grid .field{margin-bottom:11px}
+.welcome-auth-card .toolbar{justify-content:flex-start;flex-wrap:wrap;margin:10px 0}
+.welcome-auth-card .toolbar button{min-height:40px}
+.welcome-auth-card .cloud-signed-in .split{align-items:flex-start}
+.welcome-auth-card #cloudWorkspaceControls{margin-top:16px}
+.welcome-auth-card #cloudWorkspaceControls .toolbar{justify-content:flex-start}
+.welcome-auth-footnote{font-size:10px;line-height:1.55;color:#8a96a8;margin:12px 0 0}
+.welcome-footer{max-width:1240px;margin:28px auto 0;padding:18px 0;border-top:1px solid #e4eaf2;color:#8a96a8;font-size:10px;line-height:1.6;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+#appShell[hidden],#welcomeScreen[hidden]{display:none!important}
+.avatar{border:0;cursor:pointer}
+@media(max-width:900px){.welcome-layout{grid-template-columns:minmax(0,1fr);max-width:690px;margin-top:14px;gap:12px}.welcome-copy{padding:10px 0}.welcome-copy h1{max-width:650px}.welcome-workflow{margin-top:22px}.welcome-auth-card{max-width:620px;width:100%;margin:0 auto}.welcome-header{max-width:690px}}
+@media(max-width:560px){.welcome-screen{padding:0 18px 20px}.welcome-header{padding:19px 0;align-items:flex-start}.welcome-brand{font-size:24px}.welcome-header-note{font-size:11px}.welcome-header-note button{padding:7px 9px}.welcome-copy h1{font-size:39px;letter-spacing:-1.8px}.welcome-copy>p{font-size:14px}.welcome-benefits{gap:13px;margin-top:23px}.welcome-workflow{padding:14px}.welcome-workflow-steps{gap:5px}.welcome-workflow-step{font-size:10px;padding:7px}.welcome-workflow-arrow{display:none}.welcome-auth-card{padding:18px}.welcome-auth-card h2{font-size:21px}.welcome-footer{margin-top:18px}}
+
 .cloud-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;max-width:900px}
 .cloud-config-grid .field{min-width:0}
 .cloud-status{padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--muted);font-size:12px;line-height:1.55;margin:12px 0}
@@ -1006,6 +1046,71 @@ textarea:focus-visible{
 
 </head>
 <body>
+<section class="welcome-screen" id="welcomeScreen" aria-labelledby="welcomeHeading">
+<header class="welcome-header">
+  <div class="welcome-brand">trade<span>flow</span></div>
+  <div class="welcome-header-note"><span>Already use Tradeflow?</span><button class="link" type="button" onclick="document.getElementById('cloudEmail').focus()">Log in</button></div>
+</header>
+<div class="welcome-layout">
+  <section class="welcome-copy">
+    <div class="welcome-kicker"><span aria-hidden="true">✦</span> Business management for trades</div>
+    <h1 id="welcomeHeading">Less time on admin. More time getting the work done.</h1>
+    <p>Keep the moving parts of your trade business together, from the first customer enquiry to the final invoice.</p>
+    <div class="welcome-benefits">
+      <div class="welcome-benefit"><div class="welcome-benefit-icon" aria-hidden="true">↗</div><div><strong>Keep every enquiry moving</strong><span>Track new leads, customer conversations and the next follow-up in one place.</span></div></div>
+      <div class="welcome-benefit"><div class="welcome-benefit-icon" aria-hidden="true">▤</div><div><strong>Turn quotes into organised jobs</strong><span>Build itemised quotes, schedule work and keep job details together.</span></div></div>
+      <div class="welcome-benefit"><div class="welcome-benefit-icon" aria-hidden="true">£</div><div><strong>Know where the business stands</strong><span>Keep an eye on invoices, payments and the value of work in progress.</span></div></div>
+    </div>
+    <div class="welcome-workflow">
+      <div class="welcome-workflow-label">ONE CONNECTED WORKFLOW</div>
+      <div class="welcome-workflow-steps"><span class="welcome-workflow-step">Enquiry</span><span class="welcome-workflow-arrow">→</span><span class="welcome-workflow-step">Quote</span><span class="welcome-workflow-arrow">→</span><span class="welcome-workflow-step">Job</span><span class="welcome-workflow-arrow">→</span><span class="welcome-workflow-step">Invoice</span><span class="welcome-workflow-arrow">→</span><span class="welcome-workflow-step">Payment</span></div>
+    </div>
+  </section>
+  <section class="welcome-auth-card" aria-label="Tradeflow account access">
+    <div class="welcome-auth-eyebrow">YOUR BUSINESS, IN ONE PLACE</div>
+    <h2>Welcome to Tradeflow</h2>
+    <p class="welcome-auth-intro">Log in to continue to your workspace, or create an account to get started.</p>
+    <div id="cloudStatus" class="cloud-status" data-state="info" role="status" aria-live="polite">Connecting to your Tradeflow workspace…</div>
+<div id="cloudAuthPanel" class="cloud-auth-panel" hidden>
+<div class="section-label">Your Tradeflow account</div>
+<div class="cloud-config-grid">
+<label class="field">Email address<input id="cloudEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
+<label class="field">Password<input id="cloudPassword" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password"></label>
+</div>
+<div class="toolbar"><button class="primary" type="button" onclick="TradeflowCloud.signIn()">Log in</button><button class="secondary" type="button" onclick="TradeflowCloud.signUp()">Create account</button><button class="link" type="button" onclick="TradeflowCloud.requestPasswordReset()">Forgot password?</button></div>
+<div class="muted small">Use at least 8 characters. Email confirmation may be required when creating an account.</div>
+</div>
+<div id="cloudSignedInPanel" class="cloud-signed-in" hidden>
+<div class="split"><div><strong>Signed in</strong><div id="cloudAccountEmail" class="muted small"></div></div><button type="button" class="secondary" onclick="TradeflowCloud.signOut()">Sign out</button></div>
+<div id="cloudResetPasswordPanel" class="cloud-auth-panel" hidden>
+<div class="section-label">Choose a new password</div>
+<label class="field">New password<input id="cloudNewPassword" type="password" minlength="8" autocomplete="new-password"></label>
+<label class="field">Confirm new password<input id="cloudConfirmPassword" type="password" minlength="8" autocomplete="new-password"></label>
+<button type="button" class="primary" onclick="TradeflowCloud.updateRecoveredPassword()">Update password</button>
+</div>
+<div id="cloudWorkspaceControls" hidden>
+<label class="field">Business workspace<select id="cloudBusinessSelect" onchange="TradeflowCloud.changeBusiness()"></select></label>
+<div class="section-label">Your business workspace</div>
+<p class="muted">Create your first workspace or add another business to your account. You can keep each business separate.</p>
+<div class="cloud-config-grid">
+<label class="field">Business name<input id="cloudBusinessName" type="text" maxlength="120" placeholder="Your business name"></label>
+<label class="field">Business type<select id="cloudBusinessType"><option>Plumbing</option><option>Electrical</option><option>Building</option><option>Cleaning</option><option>Landscaping</option><option>Heating</option><option>Other service business</option></select></label>
+<label class="field">Currency<select id="cloudBusinessCurrency"><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option></select></label>
+<label class="field">VAT registered?<select id="cloudBusinessVat"><option value="No">No</option><option value="Yes">Yes</option></select></label>
+</div>
+<label class="cloud-import-choice"><input id="cloudImportLocalData" type="checkbox"> Import the records currently in this browser into the new cloud workspace. Only select this when those records belong to the business you are creating.</label>
+<div class="toolbar"><button type="button" class="primary" onclick="TradeflowCloud.createWorkspace()">Create business workspace</button></div>
+<div class="toolbar"><button type="button" class="secondary" onclick="TradeflowCloud.retryCloudSync()">Sync now</button><button type="button" class="secondary" onclick="TradeflowCloud.reloadCloudWorkspace()">Reload latest cloud version</button></div>
+<div id="cloudConflictActions" class="toolbar" hidden><span class="muted">Resolve the conflict by reloading the latest cloud version after saving a local backup.</span></div>
+</div>
+</div>
+<div id="cloudMigrationNotice" class="notice">Your account and workspace are protected by your Tradeflow sign-in. Use test information while the beta is being verified.</div>
+    <p class="welcome-auth-footnote">Tradeflow is currently in a controlled beta. Please use test information while hosted account and recovery checks are completed.</p>
+  </section>
+</div>
+<footer class="welcome-footer"><span>tradeflow · Business management for independent trades and service businesses</span><span>Sign in securely to access your business workspace.</span></footer>
+</section>
+<div id="appShell" hidden>
 <aside class="sidebar">
 <div class="brand">trade<span>flow</span></div>
 <div class="nav-label">WORKSPACE</div>
@@ -1046,7 +1151,7 @@ textarea:focus-visible{
 <main class="main">
 <header class="topbar">
 <div><div class="eyebrow">BUSINESS WORKSPACE / <span id="crumb">OVERVIEW</span></div><h1 id="heading">Good morning 👋</h1></div>
-<div class="topright"><span class="prototype-pill" id="runtimeMode" title="This preview stores information in this browser only">Local preview</span><button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to dark mode" onclick="toggleTheme()"><span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span><span class="theme-label" id="themeLabel">Dark mode</span><span class="theme-switch" aria-hidden="true"></span></button><button class="primary" onclick="openAdd()">+ Add new</button><div class="avatar">T</div></div>
+<div class="topright"><span class="prototype-pill" id="runtimeMode" title="This preview stores information in this browser only">Local preview</span><button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to dark mode" onclick="toggleTheme()"><span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span><span class="theme-label" id="themeLabel">Dark mode</span><span class="theme-switch" aria-hidden="true"></span></button><button class="primary" onclick="openAdd()">+ Add new</button><button class="avatar" type="button" onclick="showTradeflowWelcome()" title="Account and workspace" aria-label="Account and workspace">T</button></div>
 </header>
 <section class="page active" id="overview">
 <div class="muted">Your daily business command centre. See what needs attention and jump straight into the work.</div>
@@ -1218,50 +1323,19 @@ textarea:focus-visible{
 <div class="field">VAT registered?<select id="settingVat"><option>No</option><option>Yes</option></select></div>
 <button class="primary" onclick="saveSettings()">Save settings</button>
 <div class="section-label">Cloud account &amp; sync</div>
-<p class="muted">Connect a Supabase project to create an account and keep a business workspace in the cloud. The browser will only use a publishable key. Never paste a secret or service_role key here.</p>
+<p class="muted">Your sign-in, password recovery and business workspace are managed from the Tradeflow welcome screen. Cloud connection details remain available here for setup.</p>
 <div class="cloud-config-grid">
 <label class="field">Supabase Project URL<input id="cloudProjectUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url"></label>
 <label class="field">Supabase publishable key<input id="cloudPublishableKey" type="text" placeholder="sb_publishable_..." autocomplete="off" spellcheck="false"></label>
 </div>
 <div class="toolbar"><button class="secondary" type="button" onclick="TradeflowCloud.connectCloud()">Connect cloud project</button><span class="muted">Project URL and publishable key are stored in this browser.</span></div>
-<div id="cloudStatus" class="cloud-status" data-state="info" role="status" aria-live="polite">Not connected. Tradeflow is running in local preview mode.</div>
-<div id="cloudAuthPanel" class="cloud-auth-panel" hidden>
-<div class="section-label">Your Tradeflow account</div>
-<div class="cloud-config-grid">
-<label class="field">Email address<input id="cloudEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
-<label class="field">Password<input id="cloudPassword" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password"></label>
-</div>
-<div class="toolbar"><button class="primary" type="button" onclick="TradeflowCloud.signIn()">Sign in</button><button class="secondary" type="button" onclick="TradeflowCloud.signUp()">Create account</button><button class="link" type="button" onclick="TradeflowCloud.requestPasswordReset()">Forgot password?</button></div>
-<div class="muted small">Email confirmation may be required, depending on your Supabase Auth settings.</div>
-</div>
-<div id="cloudSignedInPanel" class="cloud-signed-in" hidden>
-<div class="split"><div><strong>Signed in</strong><div id="cloudAccountEmail" class="muted small"></div></div><button type="button" class="secondary" onclick="TradeflowCloud.signOut()">Sign out</button></div>
-<div id="cloudResetPasswordPanel" class="cloud-auth-panel" hidden>
-<div class="section-label">Choose a new password</div>
-<label class="field">New password<input id="cloudNewPassword" type="password" minlength="8" autocomplete="new-password"></label>
-<label class="field">Confirm new password<input id="cloudConfirmPassword" type="password" minlength="8" autocomplete="new-password"></label>
-<button type="button" class="primary" onclick="TradeflowCloud.updateRecoveredPassword()">Update password</button>
-</div>
-<div id="cloudWorkspaceControls" hidden>
-<label class="field">Business workspace<select id="cloudBusinessSelect" onchange="TradeflowCloud.changeBusiness()"></select></label>
-<div class="section-label">Create another workspace</div>
-<div class="cloud-config-grid">
-<label class="field">Business name<input id="cloudBusinessName" type="text" maxlength="120" placeholder="Your business name"></label>
-<label class="field">Business type<select id="cloudBusinessType"><option>Plumbing</option><option>Electrical</option><option>Building</option><option>Cleaning</option><option>Landscaping</option><option>Heating</option><option>Other service business</option></select></label>
-<label class="field">Currency<select id="cloudBusinessCurrency"><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option></select></label>
-<label class="field">VAT registered?<select id="cloudBusinessVat"><option value="No">No</option><option value="Yes">Yes</option></select></label>
-</div>
-<label class="cloud-import-choice"><input id="cloudImportLocalData" type="checkbox" checked> Import the records currently in this browser into the new cloud workspace.</label>
-<div class="toolbar"><button type="button" class="primary" onclick="TradeflowCloud.createWorkspace()">Create business workspace</button></div>
-<div class="toolbar"><button type="button" class="secondary" onclick="TradeflowCloud.retryCloudSync()">Sync now</button><button type="button" class="secondary" onclick="TradeflowCloud.reloadCloudWorkspace()">Reload latest cloud version</button></div><div id="cloudConflictActions" class="toolbar" hidden><span class="muted">Resolve the conflict by reloading the latest cloud version after saving a local backup.</span></div>
-</div>
-</div>
-<div id="cloudMigrationNotice" class="notice">Cloud sync is optional. Connect a Supabase project with the Tradeflow database migration applied, then sign in and open a business workspace to sync your records.</div>
-<div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in the active workspace. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Spreadsheet export (CSV)</div><p class="muted">Download customers, enquiries, quotes, jobs, invoices, follow-ups or calendar events as a CSV file you can open in spreadsheet software. Choose All records for one combined export.</p><div class="toolbar"><label class="field" style="max-width:260px;margin:0">Records to export<select id="csvExportType"><option value="all">All records</option><option value="customers">Customers</option><option value="enquiries">Enquiries</option><option value="quotes">Quotes</option><option value="jobs">Jobs</option><option value="invoices">Invoices</option><option value="followups">Follow-ups</option><option value="events">Calendar events</option></select></label><button id="csvExportButton" class="secondary" type="button" onclick="exportCsv()">Download CSV</button></div><div id="csvExportStatus" class="muted small" role="status" aria-live="polite" style="margin:8px 0"></div><div class="notice">CSV exports contain your business records and customer details, so store them securely. Nested history, quote items, payments and photo metadata are included as JSON in their cells. CSV files do not contain job photo images; use the full JSON backup below for photo-complete backups.</div><div class="section-label">Full backup and restore</div><p class="muted">Download a complete copy of your records, including job photo images, or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download full backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
+<div id="settingsCloudStatus" class="cloud-status" data-state="info" role="status" aria-live="polite">Cloud account status appears on the Tradeflow welcome screen.</div><button type="button" class="secondary" onclick="showTradeflowWelcome()">Manage account and workspaces</button>
+<div class="section-label">Account access</div><p class="muted">Open your account and workspace controls, or sign out of Tradeflow.</p><div class="toolbar"><button type="button" class="secondary" onclick="showTradeflowWelcome()">Manage account and workspaces</button></div><div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in the active workspace. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Spreadsheet export (CSV)</div><p class="muted">Download customers, enquiries, quotes, jobs, invoices, follow-ups or calendar events as a CSV file you can open in spreadsheet software. Choose All records for one combined export.</p><div class="toolbar"><label class="field" style="max-width:260px;margin:0">Records to export<select id="csvExportType"><option value="all">All records</option><option value="customers">Customers</option><option value="enquiries">Enquiries</option><option value="quotes">Quotes</option><option value="jobs">Jobs</option><option value="invoices">Invoices</option><option value="followups">Follow-ups</option><option value="events">Calendar events</option></select></label><button id="csvExportButton" class="secondary" type="button" onclick="exportCsv()">Download CSV</button></div><div id="csvExportStatus" class="muted small" role="status" aria-live="polite" style="margin:8px 0"></div><div class="notice">CSV exports contain your business records and customer details, so store them securely. Nested history, quote items, payments and photo metadata are included as JSON in their cells. CSV files do not contain job photo images; use the full JSON backup below for photo-complete backups.</div><div class="section-label">Full backup and restore</div><p class="muted">Download a complete copy of your records, including job photo images, or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download full backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
 <div id="prototypeDataNotice" class="notice">Local preview records are stored only in this browser and are not synchronised to a cloud account. Do not use local preview as a live system of record or enter sensitive customer, payment or personal information.</div>
 </div>
 </section>
 </main>
+</div>
 <div class="modal-backdrop" id="modal">
 <div class="modal">
 <div class="modal-head"><div class="modal-title" id="modalTitle">Add record</div><button class="secondary" onclick="closeModal()">Close</button></div>
