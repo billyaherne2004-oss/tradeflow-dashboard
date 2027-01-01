@@ -2904,26 +2904,62 @@ $("siteSaved").textContent="Could not save the website profile in this browser."
 alert("The website profile could not be saved. Check your browser storage settings and try again.");
 }
 }
+function blobToDataUrl(blob){
+return new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onerror=()=>reject(reader.error||new Error("Could not read a job photo."));
+reader.onload=()=>resolve(String(reader.result||""));
+reader.readAsDataURL(blob);
+});
+}
 async function exportBackup(){
 try{
-let jobPhotos=[];
-try{
 const db=await jobPhotoDB();
-jobPhotos=await new Promise((resolve,reject)=>{
+const storedPhotos=await new Promise((resolve,reject)=>{
 const tx=db.transaction("photos","readonly"),req=tx.objectStore("photos").getAll();
 req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
 });
-}catch(photoError){throw new Error("Job photos could not be read, so no backup was created.");}
-const payload={product:"Tradeflow",formatVersion:2,exportedAt:new Date().toISOString(),data:data,jobPhotos};
+const photoMap=new Map(storedPhotos.filter(p=>p&&p.id).map(p=>[p.id,p]));
+(data.jobs||[]).forEach(job=>(Array.isArray(job.photos)?job.photos:[]).forEach(meta=>{
+if(meta&&meta.id&&!photoMap.has(meta.id)){
+photoMap.set(meta.id,{...meta,jobId:job.id,stage:meta.stage||"before",dataUrl:"",storagePath:meta.storagePath||""});
+}
+}));
+const sourcePhotos=Array.from(photoMap.values());
+const cloudPhotos=sourcePhotos.filter(photo=>photo.storagePath);
+if(cloudPhotos.length&&!(window.TradeflowCloud&&window.TradeflowCloud.isConnected())){
+throw new Error("Sign in to the active cloud workspace before backing up its cloud job photos.");
+}
+const jobPhotos=[];
+for(const photo of sourcePhotos){
+let dataUrl=photo.dataUrl||"";
+if(photo.storagePath){
+const blob=await window.TradeflowCloud.downloadJobPhoto(photo.storagePath);
+dataUrl=await blobToDataUrl(blob);
+}
+if(!dataUrl.startsWith("data:image/")){
+throw new Error("A job photo is missing its image data. No backup was created.");
+}
+jobPhotos.push({...photo,dataUrl,storagePath:"",localOnly:true});
+}
+const backupData=JSON.parse(JSON.stringify(data));
+(backupData.jobs||[]).forEach(job=>{
+job.photos=(Array.isArray(job.photos)?job.photos:[]).map(photo=>({...photo,storagePath:"",localOnly:true}));
+});
+const payload={product:"Tradeflow",formatVersion:3,exportedAt:new Date().toISOString(),data:backupData,jobPhotos};
 const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
 const url=URL.createObjectURL(blob),a=document.createElement("a");
 a.href=url;a.download="tradeflow-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-$("backupStatus").textContent="Backup downloaded, including "+jobPhotos.length+" job photo"+(jobPhotos.length===1?"":"s")+". Keep this file somewhere safe.";
-}catch(err){$("backupStatus").textContent="Backup could not be created. Please try again.";}
+$("backupStatus").textContent="Backup downloaded, including "+jobPhotos.length+" job photo"+(jobPhotos.length===1?"":"s")+". Cloud photos are included as image data. Keep this file somewhere safe.";
+}catch(err){
+$("backupStatus").textContent="Backup could not be created: "+(err&&err.message?err.message:"Please try again.");
+}
 }
 function restoreBackup(event){
 const file=event.target.files&&event.target.files[0];if(!file)return;const reader=new FileReader();
-reader.onload=async function(){try{
+reader.onload=async function(){
+const uploadedPaths=[];
+try{
 const parsed=JSON.parse(String(reader.result||""));const incoming=parsed&&parsed.data?parsed.data:parsed;
 const required=["enquiries","customers","quotes","jobs","events","followups"];
 if(!incoming||typeof incoming!=="object"||!required.every(function(k){return Array.isArray(incoming[k]);}))throw new Error("This file does not look like a valid Tradeflow backup.");
@@ -2931,24 +2967,64 @@ if(!Array.isArray(incoming.invoices))incoming.invoices=[];
 if(!required.every(function(k){return incoming[k].every(function(item){return item&&typeof item==="object"&&!Array.isArray(item);});}))throw new Error("The backup contains an invalid record. Your current records have not been changed.");
 const photoBackup=parsed&&parsed.data?parsed.jobPhotos:undefined;
 if(photoBackup!==undefined&&(!Array.isArray(photoBackup)||!photoBackup.every(function(p){return p&&typeof p==="object"&&p.id&&p.jobId&&p.stage&&typeof p.dataUrl==="string"&&p.dataUrl.startsWith("data:image/");})))throw new Error("The backup contains invalid job photo data. Your current records have not been changed.");
-if(!await tradeflowConfirm("Restore this backup? It will replace the records in the active Tradeflow workspace and this browser."+(photoBackup!==undefined?" It will also replace saved job photos.":" This older backup does not contain job photos.")+" Download a backup of your current records first if you may need them."))return;
+if(photoBackup!==undefined){
+const jobIds=new Set(incoming.jobs.map(function(job){return String(job.id||"")}));
+if(photoBackup.some(function(photo){return !jobIds.has(String(photo.jobId));}))throw new Error("A backed-up photo refers to a job that is not in this backup. Your current records have not been changed.");
+}
+if(!await tradeflowConfirm("Restore this backup? It will replace the records in the active Tradeflow workspace and this browser."+(photoBackup!==undefined?" It will also restore saved job photos.": " This older backup does not contain job photos.")+" Download a backup of your current records first if you may need them."))return;
 const restored=Object.assign({},data,incoming);
 required.forEach(function(k){restored[k].forEach(function(item){if(!item.id)item.id=makeId();});});
 restored.customers.forEach(function(c){c.history=Array.isArray(c.history)?c.history:[];});
 restored.enquiries.forEach(function(e){e.history=Array.isArray(e.history)?e.history:[];});
-restored.jobs.forEach(function(j){j.payments=Array.isArray(j.payments)?j.payments:[];});
+restored.jobs.forEach(function(j){j.payments=Array.isArray(j.payments)?j.payments:[];j.photos=Array.isArray(j.photos)?j.photos:[];});
 restored.quotes.forEach(function(q){q.items=Array.isArray(q.items)?q.items:[];});
-if(photoBackup!==undefined&&(photoBackup.length||("indexedDB" in window))){
+let restoredPhotos=[];
+if(photoBackup!==undefined){
+const cloudActive=!!(window.TradeflowCloud&&window.TradeflowCloud.isConnected());
+restoredPhotos=photoBackup.map(function(photo){return {...photo,storagePath:"",localOnly:true};});
+if(cloudActive){
+try{
+for(let index=0;index<photoBackup.length;index++){
+const photo=photoBackup[index],blob=await (await fetch(photo.dataUrl)).blob();
+const storagePath=await window.TradeflowCloud.uploadJobPhoto(photo.jobId,photo.id,blob);
+uploadedPaths.push(storagePath);
+restoredPhotos[index]={...photo,storagePath,localOnly:false};
+}
+}catch(uploadError){
+await Promise.all(uploadedPaths.map(function(path){return window.TradeflowCloud.deleteJobPhoto(path).catch(function(){return null;});}));
+throw new Error("Job photos could not be uploaded to the active cloud workspace. Your current records have not been replaced. "+(uploadError.message||""));
+}
+}
+const restoredPhotoById=new Map(restoredPhotos.map(function(photo){return [photo.id,photo];}));
+restored.jobs.forEach(function(job){
+const seen=new Set();
+job.photos=job.photos.map(function(meta){
+seen.add(meta.id);
+const photo=restoredPhotoById.get(meta.id);
+return photo?{...meta,storagePath:photo.storagePath||"",localOnly:!photo.storagePath}:{...meta,storagePath:"",localOnly:true};
+});
+restoredPhotos.filter(function(photo){return photo.jobId===job.id&&!seen.has(photo.id);}).forEach(function(photo){
+job.photos.push({id:photo.id,stage:photo.stage,name:photo.name,storagePath:photo.storagePath||"",createdAt:photo.createdAt,localOnly:!photo.storagePath});
+});
+});
+}
+if(photoBackup!==undefined&& (photoBackup.length||("indexedDB" in window))){
 const db=await jobPhotoDB();
 await new Promise(function(resolve,reject){
 const tx=db.transaction("photos","readwrite"),store=tx.objectStore("photos");
-store.clear();photoBackup.forEach(function(p){store.put(p);});
+store.clear();restoredPhotos.forEach(function(p){store.put(p);});
 tx.oncomplete=resolve;tx.onerror=function(){reject(tx.error)};tx.onabort=function(){reject(tx.error||new Error("Photo restore was cancelled"))};
 });
 }
 data=restored;save();updateDashboard();renderCustomers();renderJobs();renderCalendar();renderFollowups();renderRevenue();
-$("backupStatus").textContent="Backup restored successfully.";
-}catch(err){alert(err.message||"Could not restore this backup.");}finally{event.target.value="";}};
+$("backupStatus").textContent="Backup restored successfully."+(restoredPhotos.length?(restoredPhotos.some(function(p){return !!p.storagePath;})?" Job photos were restored to the active cloud workspace.":" Job photos are available in this browser only."):"");
+}catch(err){
+$("backupStatus").textContent="Backup restore failed: "+(err&&err.message?err.message:"Please try again.");
+if(uploadedPaths.length&&window.TradeflowCloud&&window.TradeflowCloud.isConnected()){
+await Promise.all(uploadedPaths.map(function(path){return window.TradeflowCloud.deleteJobPhoto(path).catch(function(){return null;});}));
+}
+}finally{event.target.value="";}
+};
 reader.onerror=function(){alert("Could not read that backup file.");event.target.value="";};reader.readAsText(file);
 }
 async function replaceWithDemoData(){
