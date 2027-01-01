@@ -1257,7 +1257,7 @@ textarea:focus-visible{
 </div>
 </div>
 <div id="cloudMigrationNotice" class="notice">Cloud sync is optional. Connect a Supabase project with the Tradeflow database migration applied, then sign in and open a business workspace to sync your records.</div>
-<div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in the active workspace. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Your business data</div><p class="muted">Download a copy of your records or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
+<div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in the active workspace. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Spreadsheet export (CSV)</div><p class="muted">Download customers, enquiries, quotes, jobs, invoices, follow-ups or calendar events as a CSV file you can open in spreadsheet software. Choose All records for one combined export.</p><div class="toolbar"><label class="field" style="max-width:260px;margin:0">Records to export<select id="csvExportType"><option value="all">All records</option><option value="customers">Customers</option><option value="enquiries">Enquiries</option><option value="quotes">Quotes</option><option value="jobs">Jobs</option><option value="invoices">Invoices</option><option value="followups">Follow-ups</option><option value="events">Calendar events</option></select></label><button id="csvExportButton" class="secondary" type="button" onclick="exportCsv()">Download CSV</button></div><div id="csvExportStatus" class="muted small" role="status" aria-live="polite" style="margin:8px 0"></div><div class="notice">CSV exports contain your business records and customer details, so store them securely. Nested history, quote items, payments and photo metadata are included as JSON in their cells. CSV files do not contain job photo images; use the full JSON backup below for photo-complete backups.</div><div class="section-label">Full backup and restore</div><p class="muted">Download a complete copy of your records, including job photo images, or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download full backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
 <div id="prototypeDataNotice" class="notice">Local preview records are stored only in this browser and are not synchronised to a cloud account. Do not use local preview as a live system of record or enter sensitive customer, payment or personal information.</div>
 </div>
 </section>
@@ -2911,6 +2911,53 @@ reader.onerror=()=>reject(reader.error||new Error("Could not read a job photo.")
 reader.onload=()=>resolve(String(reader.result||""));
 reader.readAsDataURL(blob);
 });
+}
+function csvExportValue(value){
+if(value===null||value===undefined)return "";
+if(Array.isArray(value)||typeof value==="object")return JSON.stringify(value);
+if(typeof value==="boolean")return value?"Yes":"No";
+return String(value);
+}
+function csvEscape(value){
+let text=csvExportValue(value);
+if(typeof value==="string"&&/^\\s*[=+@-]/.test(text))text="'"+text;
+return '"'+text.replace(/"/g,'""')+'"';
+}
+function exportCsv(){
+const status=$("csvExportStatus"),selected=$("csvExportType")?.value||"all";
+const sources={
+customers:["Customers",data.customers||[]],
+enquiries:["Enquiries",data.enquiries||[]],
+quotes:["Quotes",data.quotes||[]],
+jobs:["Jobs",data.jobs||[]],
+invoices:["Invoices",data.invoices||[]],
+followups:["Follow-ups",data.followups||[]],
+events:["Calendar events",data.events||[]]
+};
+let rows=[],label="All records";
+if(selected==="all"){
+rows=Object.entries(sources).flatMap(([key,entry])=>entry[1].map(record=>({record_type:entry[0],...record})));
+}else if(sources[selected]){
+label=sources[selected][0];
+rows=sources[selected][1];
+}else{
+if(status)status.textContent="Choose a valid record type and try again.";
+return;
+}
+if(!rows.length){
+if(status)status.textContent="There are no "+label.toLowerCase()+" records to export yet.";
+return;
+}
+const columns=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+const csv=[columns.map(csvEscape).join(","),...rows.map(row=>columns.map(key=>csvEscape(row[key])).join(","))].join("\\r\\n")+"\\r\\n";
+const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+const suffix=today();
+anchor.href=url;
+anchor.download="tradeflow-"+selected+"-"+suffix+".csv";
+document.body.appendChild(anchor);anchor.click();anchor.remove();
+window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+if(status)status.textContent="Downloaded "+rows.length+" "+label.toLowerCase()+" record"+(rows.length===1?"":"s")+". Nested values are preserved as JSON. Use the full JSON backup to include job photo images.";
 }
 async function exportBackup(){
 try{
