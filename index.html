@@ -704,6 +704,283 @@ body.job-focus .job-back-button{position:sticky;top:10px;z-index:3;background:#f
 }
 </style>
 
+
+<style id="tradeflow-v2-fullsite-polish">
+/* Tradeflow V2 — consistent layout and interaction polish across all workspaces */
+.main{
+  max-width:none;
+  padding:30px clamp(20px,3vw,48px) 76px;
+}
+.page{
+  width:100%;
+  max-width:1680px;
+  margin:0 auto;
+}
+.page-intro{
+  max-width:850px;
+  margin:0 0 18px;
+  font-size:13px;
+  line-height:1.65;
+}
+.topbar{
+  gap:18px;
+  min-height:46px;
+  margin-bottom:25px;
+}
+.topright{
+  flex-wrap:wrap;
+  gap:10px;
+}
+.prototype-pill{
+  display:inline-flex;
+  align-items:center;
+  min-height:28px;
+  padding:5px 9px;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:var(--white);
+  color:var(--muted);
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.35px;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.brand{
+  padding-bottom:25px;
+  letter-spacing:-1.1px;
+}
+.nav{
+  min-height:39px;
+  border-radius:9px;
+  font-weight:550;
+  transition:background .15s ease,color .15s ease;
+}
+.nav:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.danger:focus-visible,
+.action:focus-visible,
+.link:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible{
+  outline:3px solid rgba(50,105,223,.32);
+  outline-offset:2px;
+}
+.page .grid,
+.page .job-summary,
+.page .followup-summary,
+.page .invoice-summary,
+.page .revenue-summary{
+  gap:14px;
+}
+.page .grid{
+  margin-top:18px;
+  margin-bottom:18px;
+}
+.page .card,
+.page .panel,
+.page .detail-card,
+.page .customer-list-panel{
+  border-radius:13px;
+  box-shadow:0 3px 16px rgba(25,43,72,.035);
+}
+.page .card{
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+.page .card-title{
+  font-size:13px;
+  font-weight:780;
+  line-height:1.45;
+  letter-spacing:.05px;
+}
+.page .metric-label{
+  line-height:1.45;
+  font-weight:600;
+}
+.page .metric{
+  line-height:1.12;
+  letter-spacing:-.65px;
+}
+.page .metric-note{
+  line-height:1.5;
+}
+.page .toolbar{
+  gap:12px;
+  flex-wrap:wrap;
+}
+.page .toolbar-left,
+.page .toolbar-right{
+  gap:9px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+.page input,
+.page select,
+.page textarea{
+  min-height:38px;
+  border-radius:8px;
+  font-size:12px;
+}
+.page textarea{
+  min-height:92px;
+}
+.page .primary,
+.page .secondary,
+.page .danger{
+  min-height:36px;
+  border-radius:8px;
+  font-weight:650;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.page .primary:hover,
+.page .secondary:hover{
+  transform:translateY(-1px);
+}
+.page .panel{
+  padding:18px;
+}
+.page .table-wrap{
+  width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+}
+.page table{
+  font-variant-numeric:tabular-nums;
+}
+.page th{
+  padding-top:13px;
+  padding-bottom:13px;
+  font-size:10px;
+  letter-spacing:.35px;
+}
+.page td{
+  padding-top:13px;
+  padding-bottom:13px;
+  line-height:1.45;
+}
+.page tbody tr{
+  transition:background .12s ease;
+}
+.page .empty,
+.page .empty-state{
+  border-radius:10px;
+  line-height:1.6;
+}
+.page .notice{
+  border-radius:10px;
+  line-height:1.6;
+}
+.page .field{
+  font-size:12px;
+  font-weight:650;
+  line-height:1.4;
+}
+.page .field input,
+.page .field select,
+.page .field textarea{
+  font-weight:400;
+}
+#website .panel,
+#assistant .panel,
+#settings .panel{
+  max-width:1100px;
+}
+#website .field,
+#settings .field{
+  max-width:760px;
+}
+#assistant #chat{
+  min-height:70px;
+  max-height:420px;
+  overflow-y:auto;
+}
+#assistant .toolbar{
+  align-items:stretch;
+}
+#assistant #chatInput{
+  flex:1 1 280px;
+}
+#assistant .toolbar .primary{
+  min-width:82px;
+}
+#settings .notice{
+  max-width:850px;
+}
+.theme-toggle{
+  min-height:34px;
+  border-radius:20px;
+}
+@media(max-width:1100px){
+  .main{padding:25px 24px 70px}
+  .page .grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .topbar{margin-bottom:20px}
+}
+@media(max-width:760px){
+  .main{padding:22px 18px 108px!important}
+  .topbar{
+    align-items:flex-start;
+    margin-bottom:18px;
+  }
+  .topbar h1{font-size:23px}
+  .prototype-pill{display:none}
+  .page .grid,
+  .page .job-summary,
+  .page .followup-summary,
+  .page .invoice-summary,
+  .page .revenue-summary{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  .page .panel{padding:14px}
+  .page .toolbar{
+    align-items:flex-start;
+  }
+  .page .toolbar-left{width:100%}
+  .page .toolbar-left .search{max-width:none;flex:1 1 100%}
+  .page .toolbar-right{width:100%}
+  .page .detail-layout,
+  .page .job-detail-grid,
+  .page .revenue-lower-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media(max-width:480px){
+  .main{padding:18px 13px 104px!important}
+  .topbar{
+    flex-direction:column;
+    gap:12px;
+  }
+  .topright{
+    width:100%;
+    justify-content:space-between;
+  }
+  .page .grid,
+  .page .job-summary,
+  .page .followup-summary,
+  .page .invoice-summary,
+  .page .revenue-summary{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .page .toolbar .primary,
+  .page .toolbar .secondary{
+    min-height:40px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .page .card,
+  .page .primary,
+  .page .secondary,
+  .nav{
+    transition:none!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <aside class="sidebar">
@@ -719,8 +996,8 @@ body.job-focus .job-back-button{position:sticky;top:10px;z-index:3;background:#f
 <div class="nav-label">BUSINESS</div>
 <button class="nav" data-page="invoices"><span class="ico">▤</span> Invoices</button>
 <button class="nav" data-page="revenue"><span class="ico">£</span> Revenue</button>
-<button class="nav" data-page="website"><span class="ico">◎</span> Website Management</button>
-<button class="nav" data-page="assistant"><span class="ico">✧</span> AI Assistant</button>
+<button class="nav" data-page="website"><span class="ico">◎</span> Website profile</button>
+<button class="nav" data-page="assistant"><span class="ico">✧</span> Business assistant</button>
 <div class="nav-label">ACCOUNT</div>
 <button class="nav" data-page="settings"><span class="ico">⚙</span> Settings</button>
 </aside>
@@ -731,8 +1008,8 @@ body.job-focus .job-back-button{position:sticky;top:10px;z-index:3;background:#f
     <button class="mobile-more-item" data-page="followups" onclick="showPage('followups')"><span>↗</span> Follow-ups</button>
     <button class="mobile-more-item" data-page="invoices" onclick="showPage('invoices')"><span>▤</span> Invoices</button>
     <button class="mobile-more-item" data-page="revenue" onclick="showPage('revenue')"><span>£</span> Revenue</button>
-    <button class="mobile-more-item" data-page="website" onclick="showPage('website')"><span>◎</span> Website</button>
-    <button class="mobile-more-item" data-page="assistant" onclick="showPage('assistant')"><span>✧</span> Assistant</button>
+    <button class="mobile-more-item" data-page="website" onclick="showPage('website')"><span>◎</span> Website profile</button>
+    <button class="mobile-more-item" data-page="assistant" onclick="showPage('assistant')"><span>✧</span> Business assistant</button>
     <button class="mobile-more-item" data-page="settings" onclick="showPage('settings')"><span>⚙</span> Settings</button>
   </div>
   <nav class="mobile-nav" aria-label="Main navigation">
@@ -746,7 +1023,7 @@ body.job-focus .job-back-button{position:sticky;top:10px;z-index:3;background:#f
 <main class="main">
 <header class="topbar">
 <div><div class="eyebrow">BUSINESS WORKSPACE / <span id="crumb">OVERVIEW</span></div><h1 id="heading">Good morning 👋</h1></div>
-<div class="topright"><button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to dark mode" onclick="toggleTheme()"><span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span><span class="theme-label" id="themeLabel">Dark mode</span><span class="theme-switch" aria-hidden="true"></span></button><button class="primary" onclick="openAdd()">+ Add new</button><div class="avatar">T</div></div>
+<div class="topright"><span class="prototype-pill" title="This preview stores information in this browser only">Local preview</span><button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to dark mode" onclick="toggleTheme()"><span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span><span class="theme-label" id="themeLabel">Dark mode</span><span class="theme-switch" aria-hidden="true"></span></button><button class="primary" onclick="openAdd()">+ Add new</button><div class="avatar">T</div></div>
 </header>
 <section class="page active" id="overview">
 <div class="muted">Your daily business command centre. See what needs attention and jump straight into the work.</div>
@@ -891,7 +1168,8 @@ body.job-focus .job-back-button{position:sticky;top:10px;z-index:3;background:#f
 <div class="revenue-disclaimer">These are operational figures based on job values and payment entries in Tradeflow, not formal bookkeeping, profit calculations or tax accounts.</div>
 </section>
 <section class="page" id="website">
-<div class="panel"><div class="card-title">Your business website</div><p class="muted">Manage the business details displayed on your public website.</p>
+<div class="page-intro">Keep a draft of the business details you may want to use on a public website. This prototype does not publish or host a website.</div>
+<div class="panel"><div class="card-title">Website profile draft</div><p class="muted">Save your business name, description, contact details and services in this browser. Nothing is published online.</p>
 <div class="field">Business name<input id="siteName" value="Your Business Name"></div>
 <div class="field">Short description<textarea id="siteDescription">Professional, reliable service for your home and business.</textarea></div>
 <div class="field">Phone number<input id="sitePhone" placeholder="Your contact number"></div>
@@ -901,13 +1179,15 @@ body.job-focus .job-back-button{position:sticky;top:10px;z-index:3;background:#f
 </div>
 </section>
 <section class="page" id="assistant">
-<div class="panel"><div class="card-title">✧ Your business assistant</div><p class="muted">Ask questions about managing your business. This demonstration uses preset responses and does not connect to live AI.</p>
+<div class="page-intro">Get quick summaries from the enquiries, quotes, jobs and payment records saved in this browser.</div>
+<div class="panel"><div class="card-title">✧ Tradeflow assistant · preview</div><p class="muted">This is a rule-based preview with preset responses, not a live AI assistant. It does not send your business data to an AI service.</p>
 <div id="chat" class="message">Hello! I'm your Tradeflow assistant demo. Ask me about follow-ups, quotes, jobs or revenue.</div>
 <div class="toolbar"><input id="chatInput" placeholder="Ask your assistant something..." onkeydown="if(event.key==='Enter')askAI()"><button class="primary" onclick="askAI()">Send</button></div>
 <div class="muted">Try: "Who needs following up?" · "How do I manage quotes?" · "How much is outstanding?"</div>
 </div>
 </section>
 <section class="page" id="settings">
+<div class="page-intro">Manage your business profile, prototype data and local backup files.</div>
 <div class="panel"><div class="card-title">Business settings</div>
 <div class="field">Business name<input id="settingName" value="Your Business Name"></div>
 <div class="field">Business type<select id="settingType"><option>Plumbing</option><option>Electrical</option><option>Building</option><option>Cleaning</option><option>Landscaping</option><option>Heating</option><option>Other service business</option></select></div>
@@ -1171,10 +1451,19 @@ if(j.status==="Completed"&&Number(j.value||0)>Number(j.paid||0)){
 autoFollowup(payKey,{name:j.name,service:"Collect remaining job payment · "+(j.service||"Completed job"),date:addDays(j.completedDate||j.end||today(),7),priority:"High",linkType:"Job",linkId:j.id});
 }else completeAutoFollowup(payKey);
 }
-function save(){localStorage.setItem("tradeflowData",JSON.stringify(data))}
+function save(){
+try{
+localStorage.setItem("tradeflowData",JSON.stringify(data));
+return true;
+}catch(error){
+alert("Tradeflow couldn't save your latest changes in this browser. Your changes may be lost if you close or refresh this tab. Download a backup and check your browser storage settings.");
+return false;
+}
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(v){
-let symbol=({GBP:"£",EUR:"€",USD:"$"})[localStorage.getItem("tradeflowCurrency")||"GBP"];
+let currency="GBP";try{currency=localStorage.getItem("tradeflowCurrency")||"GBP"}catch(e){}
+let symbol=({GBP:"£",EUR:"€",USD:"$"})[currency]||"£";
 return symbol+Number(v||0).toLocaleString("en-GB",{minimumFractionDigits:0,maximumFractionDigits:2});
 }
 function tag(s){
@@ -1207,7 +1496,7 @@ const morePages=["customers","quotes","followups","invoices","revenue","website"
 const moreTrigger=$("mobileMoreTrigger");
 if(moreTrigger){moreTrigger.classList.toggle("active",morePages.includes(id));moreTrigger.setAttribute("aria-expanded","false")}
 closeMobileMore();
-$("heading").textContent=({overview:"Good morning 👋",enquiries:"Enquiries",customers:"Customers",quotes:"Quotes",jobs:"Jobs",calendar:"Calendar",followups:"Follow-ups",invoices:"Invoices",revenue:"Revenue",website:"Website Management",assistant:"AI Assistant",settings:"Settings"})[id];
+$("heading").textContent=({overview:"Good morning 👋",enquiries:"Enquiries",customers:"Customers",quotes:"Quotes",jobs:"Jobs",calendar:"Calendar",followups:"Follow-ups",invoices:"Invoices",revenue:"Revenue",website:"Website profile",assistant:"Business assistant",settings:"Settings"})[id];
 $("crumb").textContent=id.toUpperCase();
 if(id==="enquiries")renderEnquiries();
 if(id==="customers")renderCustomers();
@@ -2479,8 +2768,14 @@ $("revenueOutstandingList").innerHTML=owing.length?owing.map(j=>{const c=jobCust
 /* WEBSITE AND SETTINGS */
 function saveWebsite(){
 const obj={name:$("siteName").value,description:$("siteDescription").value,phone:$("sitePhone").value,email:$("siteEmail").value,services:$("siteServices").value};
+try{
 localStorage.setItem("tradeflowWebsite",JSON.stringify(obj));
-$("siteSaved").textContent="Website details saved in this browser.";
+$("siteSaved").textContent="Website profile saved in this browser. It has not been published.";
+alert("Website profile saved in this browser. It has not been published online.");
+}catch(error){
+$("siteSaved").textContent="Could not save the website profile in this browser.";
+alert("The website profile could not be saved. Check your browser storage settings and try again.");
+}
 }
 async function exportBackup(){
 try{
@@ -2601,9 +2896,14 @@ $("demoDataStatus").textContent="20 customers and 20 linked jobs loaded.";
 alert("Demo workspace loaded: 20 customers, 20 jobs, 5 enquiries, 5 quotes, 12 follow-ups and 4 calendar events. Your settings were kept.");
 }
 function saveSettings(){
+try{
 localStorage.setItem("tradeflowCurrency",$("settingCurrency").value);
 localStorage.setItem("tradeflowSettings",JSON.stringify({name:$("settingName").value,type:$("settingType").value,vat:$("settingVat").value}));
-updateDashboard();renderCustomers();alert("Settings saved in this browser.");
+updateDashboard();renderCustomers();
+alert("Business settings saved in this browser.");
+}catch(error){
+alert("Business settings could not be saved. Check your browser storage settings and try again.");
+}
 }
 /* DEMONSTRATION ASSISTANT */
 function askAI(){
@@ -2644,7 +2944,7 @@ $("settingType").value=s.type||"Plumbing";
 $("settingVat").value=s.vat||"No";
 }
 }catch(e){}
-$("settingCurrency").value=localStorage.getItem("tradeflowCurrency")||"GBP";
+try{$("settingCurrency").value=localStorage.getItem("tradeflowCurrency")||"GBP"}catch(e){$("settingCurrency").value="GBP"}
 }
 function applyTheme(theme){
 const dark=theme==="dark";
