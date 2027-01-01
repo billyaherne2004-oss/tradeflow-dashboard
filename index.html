@@ -981,6 +981,24 @@ textarea:focus-visible{
 }
 </style>
 
+<style id="tradeflow-cloud-account-ui">
+.cloud-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;max-width:900px}
+.cloud-config-grid .field{min-width:0}
+.cloud-status{padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--muted);font-size:12px;line-height:1.55;margin:12px 0}
+.cloud-status[data-state="success"]{border-color:#b8e2d2;background:#edf9f4;color:#16704f}
+.cloud-status[data-state="error"]{border-color:#f0c5c5;background:#fff3f2;color:#a43f3f}
+.cloud-auth-panel,.cloud-signed-in{border:1px solid var(--line);border-radius:11px;padding:16px;margin:14px 0;background:var(--bg)}
+.cloud-import-choice{display:flex;align-items:flex-start;gap:9px;max-width:780px;font-size:12px;line-height:1.5;color:var(--ink)}
+.cloud-import-choice input{width:auto;min-height:0;margin-top:2px}
+#cloudConflictActions{border-top:1px solid var(--line);padding-top:12px}
+[hidden]{display:none!important}
+:root[data-theme="dark"] .cloud-status{background:#172235;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .cloud-status[data-state="success"]{background:#173d36;color:#a0e2c8}
+:root[data-theme="dark"] .cloud-status[data-state="error"]{background:#482a32;color:#ffaaaa}
+:root[data-theme="dark"] .cloud-auth-panel,:root[data-theme="dark"] .cloud-signed-in{background:#172235;border-color:var(--line)}
+@media(max-width:680px){.cloud-config-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+
 </head>
 <body>
 <aside class="sidebar">
@@ -1023,7 +1041,7 @@ textarea:focus-visible{
 <main class="main">
 <header class="topbar">
 <div><div class="eyebrow">BUSINESS WORKSPACE / <span id="crumb">OVERVIEW</span></div><h1 id="heading">Good morning 👋</h1></div>
-<div class="topright"><span class="prototype-pill" title="This preview stores information in this browser only">Local preview</span><button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to dark mode" onclick="toggleTheme()"><span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span><span class="theme-label" id="themeLabel">Dark mode</span><span class="theme-switch" aria-hidden="true"></span></button><button class="primary" onclick="openAdd()">+ Add new</button><div class="avatar">T</div></div>
+<div class="topright"><span class="prototype-pill" id="runtimeMode" title="This preview stores information in this browser only">Local preview</span><button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Switch to dark mode" onclick="toggleTheme()"><span class="theme-icon" id="themeIcon" aria-hidden="true">☾</span><span class="theme-label" id="themeLabel">Dark mode</span><span class="theme-switch" aria-hidden="true"></span></button><button class="primary" onclick="openAdd()">+ Add new</button><div class="avatar">T</div></div>
 </header>
 <section class="page active" id="overview">
 <div class="muted">Your daily business command centre. See what needs attention and jump straight into the work.</div>
@@ -1194,6 +1212,40 @@ textarea:focus-visible{
 <div class="field">Currency<select id="settingCurrency"><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option></select></div>
 <div class="field">VAT registered?<select id="settingVat"><option>No</option><option>Yes</option></select></div>
 <button class="primary" onclick="saveSettings()">Save settings</button>
+<div class="section-label">Cloud account &amp; sync</div>
+<p class="muted">Connect a Supabase project to create an account and keep a business workspace in the cloud. The browser will only use a publishable key. Never paste a secret or service_role key here.</p>
+<div class="cloud-config-grid">
+<label class="field">Supabase Project URL<input id="cloudProjectUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url"></label>
+<label class="field">Supabase publishable key<input id="cloudPublishableKey" type="text" placeholder="sb_publishable_..." autocomplete="off" spellcheck="false"></label>
+</div>
+<div class="toolbar"><button class="secondary" type="button" onclick="TradeflowCloud.connectCloud()">Connect cloud project</button><span class="muted">Project URL and publishable key are stored in this browser.</span></div>
+<div id="cloudStatus" class="cloud-status" data-state="info" role="status" aria-live="polite">Not connected. Tradeflow is running in local preview mode.</div>
+<div id="cloudAuthPanel" class="cloud-auth-panel" hidden>
+<div class="section-label">Your Tradeflow account</div>
+<div class="cloud-config-grid">
+<label class="field">Email address<input id="cloudEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
+<label class="field">Password<input id="cloudPassword" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password"></label>
+</div>
+<div class="toolbar"><button class="primary" type="button" onclick="TradeflowCloud.signIn()">Sign in</button><button class="secondary" type="button" onclick="TradeflowCloud.signUp()">Create account</button></div>
+<div class="muted small">Email confirmation may be required, depending on your Supabase Auth settings.</div>
+</div>
+<div id="cloudSignedInPanel" class="cloud-signed-in" hidden>
+<div class="split"><div><strong>Signed in</strong><div id="cloudAccountEmail" class="muted small"></div></div><button type="button" class="secondary" onclick="TradeflowCloud.signOut()">Sign out</button></div>
+<div id="cloudWorkspaceControls" hidden>
+<label class="field">Business workspace<select id="cloudBusinessSelect" onchange="TradeflowCloud.changeBusiness()"></select></label>
+<div class="section-label">Create another workspace</div>
+<div class="cloud-config-grid">
+<label class="field">Business name<input id="cloudBusinessName" type="text" maxlength="120" placeholder="Your business name"></label>
+<label class="field">Business type<select id="cloudBusinessType"><option>Plumbing</option><option>Electrical</option><option>Building</option><option>Cleaning</option><option>Landscaping</option><option>Heating</option><option>Other service business</option></select></label>
+<label class="field">Currency<select id="cloudBusinessCurrency"><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option></select></label>
+<label class="field">VAT registered?<select id="cloudBusinessVat"><option value="No">No</option><option value="Yes">Yes</option></select></label>
+</div>
+<label class="cloud-import-choice"><input id="cloudImportLocalData" type="checkbox" checked> Import the records currently in this browser into the new cloud workspace.</label>
+<div class="toolbar"><button type="button" class="primary" onclick="TradeflowCloud.createWorkspace()">Create business workspace</button></div>
+<div id="cloudConflictActions" class="toolbar" hidden><button type="button" class="secondary" onclick="TradeflowCloud.reloadCloudWorkspace()">Reload latest cloud version</button></div>
+</div>
+</div>
+<div class="notice">Cloud sync requires the Supabase SQL migration in the repository to be applied first. Until a cloud account and workspace are connected, Tradeflow remains a local browser preview.</div>
 <div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in this browser. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Your business data</div><p class="muted">Download a copy of your records or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
 <div class="notice">Prototype warning: records are stored locally in this browser and are not encrypted or synchronised to a cloud account. There are no staff logins or separate business workspaces yet. Do not use this prototype as a live system of record or enter sensitive customer, payment or personal information.</div>
 </div>
@@ -1274,6 +1326,8 @@ textarea:focus-visible{
 <div class="notice">Profit shown here is the job price minus the materials, labour and other costs you enter. It is a job-level estimate, not your overall business net profit. Photos are stored in this browser on this device.</div>
 <div class="toolbar"><span class="muted">Changes are saved in your browser.</span><div class="toolbar-right"><button type="button" class="secondary" onclick="closeJobEditor()">Cancel</button><button type="submit" class="primary">Save job</button></div></div>
 </form></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/tradeflow-cloud.js"></script>
 <script>
 
 /* BRANDED, ACCESSIBLE CONFIRMATION AND INPUT DIALOGS */
@@ -1454,12 +1508,42 @@ autoFollowup(payKey,{name:j.name,service:"Collect remaining job payment · "+(j.
 function save(){
 try{
 localStorage.setItem("tradeflowData",JSON.stringify(data));
+if(window.TradeflowCloud&&!window.TradeflowCloud.isApplyingRemote())window.TradeflowCloud.queueSave(data);
 return true;
 }catch(error){
 alert("Tradeflow couldn't save your latest changes in this browser. Your changes may be lost if you close or refresh this tab. Download a backup and check your browser storage settings.");
 return false;
 }
 }
+function normaliseWorkspaceData(source){
+const next=source&&typeof source==="object"?{...source}:{};
+["enquiries","customers","quotes","jobs","followups","events","invoices"].forEach(k=>{if(!Array.isArray(next[k]))next[k]=[];});
+next.enquiries.forEach(e=>{e.id=e.id||makeId();e.status=enquiryStageName(e.status);e.priority=e.priority||"Normal";e.history=Array.isArray(e.history)?e.history:[];e.notes=e.notes||"";e.source=e.source||"Other";e.phone=e.phone||"";e.email=e.email||"";e.followup=e.followup||"";e.value=Number(e.value)||0;});
+next.customers.forEach(c=>{c.id=c.id||makeId();c.address=c.address||"";c.postcode=c.postcode||"";c.notes=c.notes||"";c.history=Array.isArray(c.history)?c.history:[];});
+next.quotes.forEach(q=>{q.id=q.id||makeId();q.items=Array.isArray(q.items)?q.items:[];});
+next.jobs.forEach(j=>{j.id=j.id||makeId();j.paid=Number(j.paid)||0;j.status=({"Upcoming":"Scheduled","In progress":"In Progress","in progress":"In Progress"}[j.status]||j.status||"Scheduled");j.materialsCost=Number(j.materialsCost)||0;j.labourCost=Number(j.labourCost)||0;j.otherCost=Number(j.otherCost)||0;j.description=j.description||"";j.end=j.end||j.completion||"";j.completedDate=j.completedDate||"";j.notes=j.notes||"";j.completionNotes=j.completionNotes||"";j.payments=Array.isArray(j.payments)?j.payments:[];});
+next.followups.forEach(f=>{f.id=f.id||makeId();f.priority=f.priority||"Normal";f.status=f.status==="Overdue"?"Pending":(f.status||"Pending");f.linkType=f.linkType||"General";f.linkId=f.linkId||"";f.notes=f.notes||"";});
+next.events.forEach(e=>{e.id=e.id||makeId();});
+next.invoices.forEach(i=>{i.id=i.id||makeId();i.items=Array.isArray(i.items)?i.items:[];i.amountPaid=Number(i.amountPaid)||0;i.status=i.status||"Draft";});
+return next;
+}
+window.TradeflowApp={
+getWorkspace:()=>JSON.parse(JSON.stringify(data)),
+applyWorkspace:incoming=>{
+data=normaliseWorkspaceData(incoming);
+try{localStorage.setItem("tradeflowData",JSON.stringify(data));}catch(e){}
+updateDashboard();renderEnquiries();renderQuotes();renderCustomers();renderJobs();renderCalendar();renderFollowups();renderInvoices();renderRevenue();
+},
+setBusinessSettings:business=>{
+const settings={name:business.name||"",type:business.business_type||"Other service business",vat:business.vat_registered?"Yes":"No"};
+try{localStorage.setItem("tradeflowCurrency",business.currency||"GBP");localStorage.setItem("tradeflowSettings",JSON.stringify(settings));}catch(e){}
+if($("settingName"))$("settingName").value=settings.name;
+if($("settingType"))$("settingType").value=settings.type;
+if($("settingVat"))$("settingVat").value=settings.vat;
+if($("settingCurrency"))$("settingCurrency").value=business.currency||"GBP";
+updateDashboard();renderRevenue();
+}
+};
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(v){
 let currency="GBP";try{currency=localStorage.getItem("tradeflowCurrency")||"GBP"}catch(e){}
@@ -2900,6 +2984,7 @@ try{
 localStorage.setItem("tradeflowCurrency",$("settingCurrency").value);
 localStorage.setItem("tradeflowSettings",JSON.stringify({name:$("settingName").value,type:$("settingType").value,vat:$("settingVat").value}));
 updateDashboard();renderCustomers();
+if(window.TradeflowCloud)window.TradeflowCloud.saveBusinessSettings({name:$("settingName").value,type:$("settingType").value,currency:$("settingCurrency").value,vat:$("settingVat").value});
 alert("Business settings saved in this browser.");
 }catch(error){
 alert("Business settings could not be saved. Check your browser storage settings and try again.");
@@ -2964,6 +3049,7 @@ let savedTheme="light";
 try{savedTheme=localStorage.getItem("tradeflowTheme")==="dark"?"dark":"light";}catch(e){}
 applyTheme(savedTheme);
 prepareQuotes();save();loadSavedDetails();updateDashboard();renderCustomers();renderJobs();renderCalendar();renderRevenue();
+if(window.TradeflowCloud)window.TradeflowCloud.initialise();
 }
 boot();
 </script>
