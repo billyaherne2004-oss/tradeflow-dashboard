@@ -120,6 +120,7 @@ try {
 
   // CSV exports must preserve spreadsheet data safely, including quoted fields,
   // line breaks, nested history and formula-injection protection.
+  await page.locator('.nav[data-page="settings"]').click();
   await page.evaluate(() => {
     data.customers = [{
       id: "csv-customer-test",
