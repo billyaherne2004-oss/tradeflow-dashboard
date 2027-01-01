@@ -16,7 +16,7 @@ function parseEnv(source) {
   return values;
 }
 
-const statusOutput = execFileSync("supabase", ["status", "--output", "env"], { encoding: "utf8" });
+const statusOutput = execFileSync("supabase", ["status", "--env", "--output-format", "text"], { encoding: "utf8" });
 const local = parseEnv(statusOutput);
 const apiUrl = local.API_URL || local.SUPABASE_URL;
 const anonKey = local.ANON_KEY || local.SUPABASE_ANON_KEY;
