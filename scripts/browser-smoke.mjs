@@ -37,6 +37,79 @@ try {
   await page.locator("#themeToggle").click();
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light", "Light mode should toggle back on.");
 
+
+  // Exercise the complete local-preview trading journey. The cloud connector is
+  // deliberately unavailable in this smoke test; hosted sync is tested separately.
+  await page.locator("#overview .dashboard-actions button.primary").click();
+  const enquiryName = "E2E Workflow Customer";
+  await page.locator('#formFields [name="name"]').fill(enquiryName);
+  await page.locator('#formFields [name="phone"]').fill("07123456789");
+  await page.locator('#formFields [name="email"]').fill("e2e@example.test");
+  await page.locator('#formFields [name="service"]').fill("Kitchen tap replacement");
+  await page.locator('#formFields [name="value"]').fill("375");
+  await page.locator('#formFields [name="source"]').selectOption("Website");
+  await page.locator('#formFields [name="notes"]').fill("Created by automated end-to-end workflow test.");
+  await page.locator("#recordForm button[type=submit]").click();
+
+  let journeyData = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
+  const enquiry = journeyData.enquiries.find((item) => item.name === enquiryName);
+  assert.ok(enquiry, "A new enquiry should be created and saved.");
+
+  await page.evaluate((id) => openEnquiry(id), enquiry.id);
+  await page.locator("#enquiryDetail button", { hasText: "Create quote from enquiry" }).click();
+  await page.locator("#qService").fill("Kitchen tap replacement");
+  await page.locator("#qStatus").selectOption("Accepted");
+  await page.locator('#qItems .qrow input[placeholder="Description"]').fill("Supply and fit kitchen tap");
+  await page.locator("#qItems .qrow input[type=number]").nth(0).fill("1");
+  await page.locator("#qItems .qrow input[type=number]").nth(1).fill("375");
+  await page.locator("#quoteModal button.primary", { hasText: "Save quote" }).click();
+  await page.waitForFunction(() => {
+    const modal = document.querySelector("#jobSchedulingModal");
+    return modal && modal.style.display === "flex";
+  });
+
+  journeyData = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
+  const quote = journeyData.quotes.find((item) => item.sourceEnquiryId === enquiry.id);
+  assert.ok(quote, "The enquiry should convert into a quote.");
+  assert.equal(quote.status, "Accepted", "The test quote should be accepted.");
+  assert.equal(quote.value, 375, "The quote total should match the entered item value.");
+
+  const job = journeyData.jobs.find((item) => item.sourceQuoteId === quote.id);
+  assert.ok(job, "An accepted quote should create a linked job.");
+  assert.equal(job.value, 375, "The job should carry the accepted quote value.");
+  await page.locator("#jobSchedulingModal button", { hasText: "Close" }).click();
+
+  await page.locator('.nav[data-page="invoices"]').click();
+  await page.locator('#invoices button[onclick="openInvoice()"]').click();
+  await page.locator("#iJob").selectOption(job.id);
+  await page.locator("#iService").fill("Kitchen tap replacement");
+  await page.locator("#invoiceSaveButton").click();
+
+  journeyData = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
+  const invoice = journeyData.invoices.find((item) => item.jobId === job.id);
+  assert.ok(invoice, "A job should produce a linked invoice.");
+  assert.equal(invoice.value, 375, "The invoice should retain the accepted quote value.");
+
+  await page.locator("#invoices article.invoice-row button", { hasText: "Mark as sent" }).click();
+  await page.locator("#invoices article.invoice-row button", { hasText: "Record payment" }).click();
+  await page.locator("#invoicePaymentMethod").fill("Bank transfer");
+  await page.locator("#invoicePaymentModal button.primary", { hasText: "Record payment" }).click();
+
+  journeyData = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
+  const paidInvoice = journeyData.invoices.find((item) => item.id === invoice.id);
+  const paidJob = journeyData.jobs.find((item) => item.id === job.id);
+  assert.equal(Number(paidInvoice.amountPaid), 375, "Recording the payment should update the invoice paid amount.");
+  assert.equal(Number(paidJob.paid), 375, "Recording the invoice payment should update the linked job ledger.");
+  assert.equal(paidJob.payment, "Paid", "The linked job should be marked paid.");
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#overview.page.active");
+  const reloadedData = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
+  assert.ok(reloadedData.enquiries.some((item) => item.id === enquiry.id), "The enquiry should survive a browser reload.");
+  assert.ok(reloadedData.quotes.some((item) => item.id === quote.id), "The quote should survive a browser reload.");
+  assert.ok(reloadedData.jobs.some((item) => item.id === job.id), "The job should survive a browser reload.");
+  assert.ok(reloadedData.invoices.some((item) => item.id === invoice.id && Number(item.amountPaid) === 375), "The paid invoice should survive a browser reload.");
+
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
   assert.ok(stored && Array.isArray(stored.enquiries) && Array.isArray(stored.customers), "Local preview data should persist.");
 
@@ -68,6 +141,8 @@ try {
   console.log("- Desktop navigation across 12 main work areas");
   console.log("- Dark/light theme toggle");
   console.log("- Local preview persistence");
+  console.log("- Enquiry → accepted quote → job → invoice → payment journey");
+  console.log("- Workflow records survive a browser reload");
   console.log("- Mobile navigation and horizontal overflow checks");
 } finally {
   await browser.close();
