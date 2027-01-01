@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { startTradeflowServer } from "./serve-tradeflow.mjs";
 
@@ -116,6 +117,89 @@ try {
 
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
   assert.ok(stored && Array.isArray(stored.enquiries) && Array.isArray(stored.customers), "Local preview data should persist.");
+
+  // Backups must contain image bytes for both local and private cloud photos,
+  // and restore must upload backed-up photos into the currently active cloud workspace.
+  const localPhotoId = "backup-local-photo";
+  const cloudPhotoId = "backup-cloud-photo";
+  await page.evaluate(async ({ jobId, localPhotoId, cloudPhotoId }) => {
+    const job = data.jobs.find((item) => item.id === jobId);
+    const db = await jobPhotoDB();
+    const localPhoto = {
+      id: localPhotoId, jobId, stage: "before", name: "local-test.jpg",
+      dataUrl: "data:image/jpeg;base64,dGVzdA==", storagePath: "", createdAt: new Date().toISOString()
+    };
+    const cloudPhoto = {
+      id: cloudPhotoId, jobId, stage: "during", name: "cloud-test.jpg",
+      dataUrl: "", storagePath: "business-test/" + jobId + "/" + cloudPhotoId + ".jpg",
+      createdAt: new Date().toISOString()
+    };
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").put(localPhoto);
+      tx.objectStore("photos").put(cloudPhoto);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    job.photos = Array.isArray(job.photos) ? job.photos : [];
+    job.photos.push(
+      { id: localPhotoId, stage: "before", name: "local-test.jpg", storagePath: "", localOnly: true },
+      { id: cloudPhotoId, stage: "during", name: "cloud-test.jpg", storagePath: cloudPhoto.storagePath, localOnly: false }
+    );
+    save();
+    window.TradeflowCloud = {
+      isConnected: () => true,
+      downloadJobPhoto: async () => new Blob(["cloud-photo-bytes"], { type: "image/jpeg" })
+    };
+  }, { jobId: job.id, localPhotoId, cloudPhotoId });
+
+  const [backupDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.evaluate(() => exportBackup())
+  ]);
+  const backupText = await readFile(await backupDownload.path(), "utf8");
+  const backup = JSON.parse(backupText);
+  assert.equal(backup.formatVersion, 3, "Photo-complete backups should use format version 3.");
+  const backedUpLocalPhoto = backup.jobPhotos.find((photo) => photo.id === localPhotoId);
+  const backedUpCloudPhoto = backup.jobPhotos.find((photo) => photo.id === cloudPhotoId);
+  assert.ok(backedUpLocalPhoto && backedUpLocalPhoto.dataUrl.startsWith("data:image/"), "Local job photo data should be in the backup.");
+  assert.ok(backedUpCloudPhoto && backedUpCloudPhoto.dataUrl.startsWith("data:image/"), "Private cloud job photo bytes should be downloaded into the backup.");
+  assert.equal(backedUpCloudPhoto.storagePath, "", "A backup must not retain a path tied to the original business workspace.");
+  const backupJob = backup.data.jobs.find((item) => item.id === job.id);
+  assert.ok(backupJob.photos.every((photo) => !photo.storagePath), "Backup job metadata should not retain private cloud object paths.");
+
+  await page.evaluate((serializedBackup) => {
+    window.__backupPhotoUploads = [];
+    window.tradeflowConfirm = async () => true;
+    window.TradeflowCloud = {
+      isConnected: () => true,
+      isApplyingRemote: () => false,
+      queueSave: () => {},
+      uploadJobPhoto: async (jobId, photoId, blob) => {
+        window.__backupPhotoUploads.push({ jobId, photoId, size: blob.size });
+        return "restored-business/" + jobId + "/" + photoId + ".jpg";
+      },
+      deleteJobPhoto: async () => {}
+    };
+    const file = new File([serializedBackup], "tradeflow-backup.json", { type: "application/json" });
+    const target = { files: [file], value: "" };
+    restoreBackup({ target });
+  }, backupText);
+  await page.waitForFunction(() => document.getElementById("backupStatus").textContent.includes("Backup restored successfully."));
+  const restoredPhotoState = await page.evaluate(async () => {
+    const db = await jobPhotoDB();
+    const photos = await new Promise((resolve, reject) => {
+      const tx = db.transaction("photos", "readonly");
+      const req = tx.objectStore("photos").getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    const job = data.jobs.find((item) => item.photos && item.photos.some((photo) => photo.id === "backup-cloud-photo"));
+    return { photos, job, uploads: window.__backupPhotoUploads, status: document.getElementById("backupStatus").textContent };
+  });
+  assert.equal(restoredPhotoState.uploads.length, 2, "Restoring in cloud mode should upload each backed-up photo.");
+  assert.ok(restoredPhotoState.photos.some((photo) => photo.id === cloudPhotoId && photo.storagePath.startsWith("restored-business/")), "Restored cloud photos should have new workspace storage paths.");
+  assert.ok(restoredPhotoState.job.photos.some((photo) => photo.id === cloudPhotoId && photo.storagePath.startsWith("restored-business/")), "Restored job metadata should reference the newly uploaded cloud photo.");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: "domcontentloaded" });
