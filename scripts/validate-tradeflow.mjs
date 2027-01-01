@@ -39,7 +39,12 @@ for (const table of ["businesses", "business_memberships", "workspace_snapshots"
   assert.match(migration, new RegExp("alter table public\\." + table + " enable row level security", "i"), "RLS must be enabled on " + table + ".");
 }
 assert.match(migration, /create policy[\s\S]+authenticated/i, "Authenticated access policies must exist.");
-assert.match(migration, /set search_path = ''/i, "SECURITY DEFINER functions must pin the search path.");
+assert.match(migration, /create or replace function public\.create_business_with_owner[\s\S]*?security invoker/i, "Business creation RPC must use invoker rights.");
+assert.match(migration, /create or replace function public\.save_workspace[\s\S]*?security invoker/i, "Workspace save RPC must use invoker rights.");
+assert.match(migration, /set search_path = ''/i, "Private helper functions must pin the search path.");
+assert.match(policyMigration, /create policy "Members can read their businesses"/i, "Consolidated business read policy must be present.");
+assert.match(policyMigration, /create index if not exists businesses_owner_user_id_idx/i, "Business owner FK must be indexed.");
+assert.match(policyMigration, /create index if not exists workspace_snapshots_updated_by_idx/i, "Workspace updated-by FK must be indexed.");
 
 console.log("Tradeflow validation passed.");
 console.log("- " + inlineScripts.length + " inline application script parsed");
