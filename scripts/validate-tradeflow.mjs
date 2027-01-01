@@ -22,6 +22,8 @@ assert.match(html, /src="\.\/js\/tradeflow-cloud\.js"/, "Cloud adapter must be l
 assert.match(html, /window\.TradeflowApp\s*=/, "App bridge must be present.");
 assert.match(cloud, /create_business_with_owner/, "Cloud onboarding RPC must be used.");
 assert.match(cloud, /save_workspace/, "Versioned workspace save RPC must be used.");
+assert.match(html, /id="cloudMigrationNotice"/, "Cloud setup notice must have a stable element ID.");
+assert.match(cloud, /function updateCloudMigrationNotice\(/, "Cloud migration notice must reflect the live connection state.");
 assert.match(cloud, /WORKSPACE_VERSION_CONFLICT|40001/, "Stale workspace saves must be detected.");
 assert.match(cloud, /tradeflowLocalBeforeCloud:/, "Local data must be backed up before cloud load.");
 
