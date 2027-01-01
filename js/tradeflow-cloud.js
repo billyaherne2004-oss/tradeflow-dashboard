@@ -572,6 +572,17 @@ showPanel("cloudConflictActions",false);
     return path;
   }
 
+  async function downloadJobPhoto(path) {
+    if (!client || !session || !activeBusiness) throw new Error("Sign in to the active cloud workspace to back up job photos.");
+    const prefix = activeBusiness.id + "/";
+    if (typeof path !== "string" || !path.startsWith(prefix)) {
+      throw new Error("That photo does not belong to the active business workspace.");
+    }
+    const result = await client.storage.from(PHOTO_BUCKET).download(path);
+    if (result.error) throw result.error;
+    return result.data;
+  }
+
   async function getJobPhotoUrl(path, expiresIn) {
     if (!client || !session) throw new Error("Sign in to view cloud job photos.");
     const result = await client.storage.from(PHOTO_BUCKET).createSignedUrl(path, expiresIn || 300);
@@ -602,6 +613,7 @@ showPanel("cloudConflictActions",false);
     saveBusinessSettings,
     uploadJobPhoto,
     getJobPhotoUrl,
+    downloadJobPhoto,
     deleteJobPhoto,
     isConnected: () => !!client && !!session && !!activeBusiness,
     isApplyingRemote: () => applyingRemote
