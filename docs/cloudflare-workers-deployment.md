@@ -28,7 +28,8 @@ The `_headers` file applies security response headers to the static assets. Migr
 4. Keep **Deploy command** as `npx wrangler deploy`.
 5. Keep **Root directory** as `/`.
 6. Do not add build variables or secrets for this static build.
-7. Save the settings and inspect the build log. Confirm that the Wrangler configuration uses `./dist` as the static asset directory and that only the three expected output files are uploaded.
+7. Save the settings. Saving configuration does not necessarily start a new build; a new commit pushed to the configured production branch will trigger one.
+8. Inspect the new build log. Confirm that the Wrangler configuration uses `./dist` as the static asset directory and that only the three expected output files are uploaded.
 
 The Workers Builds Git integration needs access only to this repository. Do not grant unrelated repository permissions where GitHub offers a selected-repositories option.
 
