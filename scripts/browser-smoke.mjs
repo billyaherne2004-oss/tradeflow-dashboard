@@ -123,7 +123,7 @@ try {
   await page.evaluate(() => {
     data.customers = [{
       id: "csv-customer-test",
-      name: 'Customer, "One"\\nLtd',
+      name: 'Customer, "One"\nLtd',
       email: "csv@example.test",
       notes: '=HYPERLINK("https://example.test","open")',
       history: [{ date: "2027-01-01", note: "First line, second line" }]
@@ -136,8 +136,8 @@ try {
     page.locator("#csvExportButton").click()
   ]);
   const csvText = await readFile(await csvDownload.path(), "utf8");
-  assert.ok(csvText.startsWith("\\uFEFF"), "CSV exports should include a UTF-8 BOM for spreadsheet compatibility.");
-  assert.ok(csvText.includes('"Customer, ""One""\\nLtd"'), "CSV exports should quote commas, quotes and line breaks.");
+  assert.ok(csvText.startsWith("\uFEFF"), "CSV exports should include a UTF-8 BOM for spreadsheet compatibility.");
+  assert.ok(csvText.includes('"Customer, ""One""\nLtd"'), "CSV exports should quote commas, quotes and line breaks.");
   assert.ok(csvText.includes('"' + "'=HYPERLINK"), "CSV exports should neutralise formula-like customer text.");
   assert.ok(csvText.includes("history"), "CSV exports should preserve nested record fields.");
   assert.match(await page.locator("#csvExportStatus").textContent(), /Downloaded 1 customers record/, "CSV export should announce the number of exported rows.");
