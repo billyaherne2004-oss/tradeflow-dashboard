@@ -56,12 +56,12 @@ select ok(
 );
 
 select ok(
-  (select prosecdef from pg_proc where oid = 'public.create_business_with_owner(text,text,text,boolean)'::regprocedure),
-  'business creation uses a controlled SECURITY DEFINER function'
+  not (select prosecdef from pg_proc where oid = 'public.create_business_with_owner(text,text,text,boolean)'::regprocedure),
+  'business creation RPC runs with invoker rights and RLS'
 );
 select ok(
-  (select prosecdef from pg_proc where oid = 'public.save_workspace(uuid,jsonb,bigint)'::regprocedure),
-  'workspace writes use the checked SECURITY DEFINER RPC'
+  not (select prosecdef from pg_proc where oid = 'public.save_workspace(uuid,jsonb,bigint)'::regprocedure),
+  'workspace save RPC runs with invoker rights and RLS'
 );
 
 select * from finish();
