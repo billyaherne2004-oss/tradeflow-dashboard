@@ -92,9 +92,20 @@ revoke all on table public.businesses from anon, authenticated;
 revoke all on table public.business_memberships from anon, authenticated;
 revoke all on table public.workspace_snapshots from anon, authenticated;
 
-grant select, update on table public.businesses to authenticated;
-grant select on table public.business_memberships to authenticated;
-grant select on table public.workspace_snapshots to authenticated;
+grant select, insert on table public.businesses to authenticated;
+grant update (name, business_type, currency, vat_registered, updated_at) on table public.businesses to authenticated;
+grant select, insert on table public.business_memberships to authenticated;
+grant select, insert, update on table public.workspace_snapshots to authenticated;
+
+drop policy if exists "Owners can read their created businesses" on public.businesses;
+create policy "Owners can read their created businesses"
+  on public.businesses for select to authenticated
+  using (owner_user_id = (select auth.uid()));
+
+drop policy if exists "Owners can create their businesses" on public.businesses;
+create policy "Owners can create their businesses"
+  on public.businesses for insert to authenticated
+  with check (owner_user_id = (select auth.uid()));
 
 drop policy if exists "Members can read their businesses" on public.businesses;
 create policy "Members can read their businesses"
@@ -107,10 +118,34 @@ create policy "Owners can update business details"
   using ((select private.is_business_owner(id)))
   with check ((select private.is_business_owner(id)));
 
+drop policy if exists "Owners can add their own owner membership" on public.business_memberships;
+create policy "Owners can add their own owner membership"
+  on public.business_memberships for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and role = 'owner'
+    and exists (
+      select 1 from public.businesses as business
+      where business.id = business_id
+        and business.owner_user_id = (select auth.uid())
+    )
+  );
+
 drop policy if exists "Members can read their memberships" on public.business_memberships;
 create policy "Members can read their memberships"
   on public.business_memberships for select to authenticated
   using ((select private.is_business_member(business_id)));
+
+drop policy if exists "Owners can initialise their workspace" on public.workspace_snapshots;
+create policy "Owners can initialise their workspace"
+  on public.workspace_snapshots for insert to authenticated
+  with check ((select private.is_business_owner(business_id)));
+
+drop policy if exists "Members can update their workspace" on public.workspace_snapshots;
+create policy "Members can update their workspace"
+  on public.workspace_snapshots for update to authenticated
+  using ((select private.is_business_member(business_id)))
+  with check ((select private.is_business_member(business_id)));
 
 drop policy if exists "Members can read their workspace" on public.workspace_snapshots;
 create policy "Members can read their workspace"
@@ -125,7 +160,7 @@ create or replace function public.create_business_with_owner(
 )
 returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
@@ -177,7 +212,7 @@ create or replace function public.save_workspace(
 )
 returns table (version bigint, updated_at timestamptz)
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
