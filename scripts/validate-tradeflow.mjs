@@ -31,10 +31,10 @@ assert.match(cloud, /WORKSPACE_VERSION_CONFLICT|40001/, "Stale workspace saves m
 assert.match(cloud, /tradeflowLocalBeforeCloud:/, "Local data must be backed up before cloud load.");
 
 assert.match(cloud, /async function downloadJobPhoto\(/, "Cloud photo backups must download their private Storage objects.");
-assert.match(cloud, /storage\\.from\\(PHOTO_BUCKET\\)\\.download\\(path\\)/, "Cloud photo downloads must use the private photo bucket.");
+assert.ok(cloud.includes("client.storage.from(PHOTO_BUCKET).download(path)"), "Cloud photo downloads must use the private photo bucket.");
 assert.match(html, /formatVersion:3/, "New backups must use the photo-complete version 3 format.");
-assert.match(html, /TradeflowCloud\\.downloadJobPhoto\\(photo\\.storagePath\\)/, "Backup export must include private cloud photo bytes.");
-assert.match(html, /TradeflowCloud\\.uploadJobPhoto\\(photo\\.jobId,photo\\.id,blob\\)/, "Cloud restore must upload photo bytes into the active workspace.");
+assert.ok(html.includes("window.TradeflowCloud.downloadJobPhoto(photo.storagePath)"), "Backup export must include private cloud photo bytes.");
+assert.ok(html.includes("window.TradeflowCloud.uploadJobPhoto(photo.jobId,photo.id,blob)"), "Cloud restore must upload photo bytes into the active workspace.");
 
 
 const markup = html
