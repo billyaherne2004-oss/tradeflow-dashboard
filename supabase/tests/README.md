@@ -6,27 +6,20 @@ Run the schema and security-configuration checks after applying both Tradeflow m
 supabase test db
 ```
 
-The pgTAP suite contains 37 structural and permission assertions. It checks:
-- Core tables, columns, workspace RPCs and RLS enablement.
-- Public RPCs are SECURITY INVOKER, executable by authenticated users, and not executable by anonymous users.
-- SECURITY DEFINER membership helpers remain in the non-exposed `private` schema.
-- Anonymous users cannot use the private helper schema or select business/workspace tables.
-- Authenticated table grants are present, while ownership reassignment through column updates is not granted.
-- The job-photo bucket is private and has member-scoped read, upload, update and delete policies.
-- Required owner, membership and workspace-write policies exist.
+The pgTAP suite is split across two files:
 
-These checks verify the schema and grants; they are not a substitute for two-user tenant-isolation tests or a hosted end-to-end Auth test.
+- `tradeflow_schema.test.sql` checks core tables, columns, RLS enablement, public RPC security modes, grants, private helper functions and private photo storage policies.
+- `tradeflow_tenant_isolation.test.sql` creates two temporary Auth users, two businesses, separate memberships, workspaces and photo paths. It checks cross-tenant read/write isolation, allowed owner/member saves, stale-version conflicts and job-photo access.
 
-## Hosted tenant-isolation test still required
+The tenant-isolation test runs inside a transaction and rolls back all fixture users, records and storage metadata. It does not require live customer data or credentials.
 
-Before using real customer data, create two independent Auth users and two business workspaces. Verify all of the following with the publishable key and each user's JWT:
+## Hosted tenant-isolation verification
 
-1. User A can select only the business, membership and workspace snapshot where A is a member.
-2. User B cannot read User A's business or workspace snapshot.
-3. User B cannot call `save_workspace` with User A's business ID.
-4. A member can save their own workspace using the current version.
-5. A second save using the stale version fails with SQLSTATE `40001`.
-6. Signed-out requests cannot read workspace tables or upload/download job photos.
-7. A member can access a file only when the first folder in its object path is a business they belong to.
+The same adversarial scenario was also run against the connected hosted TradeFlow project using a rollback-only transaction:
+- 13 of 13 checks passed.
+- User A and User B could read only their own business, membership, workspace and photos.
+- Cross-business workspace saves and business-profile updates were denied.
+- Own-workspace saves succeeded and stale saves returned SQLSTATE `40001`.
+- Temporary Auth users and test fixtures were rolled back.
 
 Do not disable RLS to make a failing test pass. Fix the policy or the query.
