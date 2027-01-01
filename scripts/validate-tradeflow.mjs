@@ -7,7 +7,7 @@ const cloud = read("../js/tradeflow-cloud.js");
 const migration = read("../supabase/migrations/20270101175845_tradeflow_cloud_foundation.sql");
 const policyMigration = read("../supabase/migrations/20270101180203_tradeflow_policy_and_indexes.sql");
 const tenantTests = read("../supabase/tests/tradeflow_tenant_isolation.test.sql");
-const hosting = JSON.parse(read("../vercel.json"));
+const hostingHeaders = read("../_headers");
 
 const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((match) => match[1])
@@ -18,10 +18,8 @@ for (const [index, source] of inlineScripts.entries()) {
   assert.doesNotThrow(() => new Function(source), "Inline script " + (index + 1) + " must parse.");
 }
 assert.doesNotThrow(() => new Function(cloud), "Cloud adapter must parse.");
-assert.equal(hosting.version, 2, "Vercel hosting config must use version 2.");
-const hostedHeaderNames = hosting.headers.flatMap((rule) => rule.headers.map((header) => header.key));
-for (const header of ["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy"]) {
-  assert.ok(hostedHeaderNames.includes(header), "Static hosting must set " + header + ".");
+for (const header of ["X-Content-Type-Options: nosniff", "X-Frame-Options: DENY", "Referrer-Policy: strict-origin-when-cross-origin", "Permissions-Policy: camera=(), microphone=(), geolocation=()"]) {
+  assert.ok(hostingHeaders.includes(header), "Cloudflare Pages must set " + header + ".");
 }
 
 assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2/, "Supabase v2 browser bundle must be loaded.");
