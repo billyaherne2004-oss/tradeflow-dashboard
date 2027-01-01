@@ -83,9 +83,9 @@ The JSON workspace is a transitional approach. Before scaling to high-volume bus
 
 ## Validation and limitations
 
-- The schema, migration history, functions, RLS policies and private bucket have been applied and inspected in the hosted Supabase project.
-- Supabase security checks currently report no security findings.
-- Hosted tenant isolation still needs adversarial testing with two real accounts before entering real customer information.
+- The schema, migration history, public RPCs, RLS policies and private bucket have been applied and inspected in the hosted Supabase project.
+- A rollback-only hosted database test using two temporary Auth identities passed 13/13 checks for business, workspace, membership and photo isolation, cross-business write denial and stale-save conflicts. This is a database/RLS test, not a substitute for testing requests through the hosted Auth and Data APIs with two real sign-in sessions.
+- Supabase reports no database RLS policy findings. It does report that leaked-password protection is disabled; this Auth setting should be reviewed before onboarding customers.
 - Cloud photo binaries are not included in the current JSON backup/export.
 - Staff invitations and role management are not complete.
 - Stripe/subscription billing is not integrated.
@@ -94,7 +94,9 @@ The JSON workspace is a transitional approach. Before scaling to high-volume bus
 - Email actions open the user's email application; Tradeflow does not automatically send invoices or quotes.
 - Revenue summaries are operational figures, not bookkeeping, tax calculations or formal accounts.
 
-Do not use this prototype as a live system of record for sensitive or real customer data until tenant isolation, account recovery, backups, deployment and operational security have been verified.
+The repository currently has a validation workflow but no customer-facing hosting or deployment pipeline. Run it locally with the development server until a production host, HTTPS domain, Auth redirect URLs and deployment process are configured.
+
+Do not use this prototype as a live system of record for sensitive or real customer data until actual hosted Auth/API flows, backup/restore, deployment and operational security have been verified.
 
 ## Production roadmap
 
@@ -102,6 +104,7 @@ Do not use this prototype as a live system of record for sensitive or real custo
 2. Complete cloud photo export/backup and recovery.
 3. Add staff invitations and role-based permissions.
 4. Test the full enquiry → quote → job → invoice → payment workflow.
-5. Deploy over HTTPS and configure production Auth redirect URLs.
-6. Add Stripe subscriptions and server-side webhook handling.
-7. Complete privacy, data export/deletion and operational security review.
+5. Deploy over HTTPS, configure production Auth redirect URLs and set up reliable email delivery.
+6. Verify hosted sign-up, sign-in, password recovery, Data API access, photo upload/download and concurrent saves using two real authenticated sessions.
+7. Add Stripe subscriptions and server-side webhook handling (before self-serve paid launch).
+8. Complete privacy, data export/deletion, support, backup/restore and operational security review.
