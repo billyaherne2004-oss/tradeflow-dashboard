@@ -1169,7 +1169,7 @@ textarea:focus-visible{
 <section class="page" id="invoices">
 <div class="page-intro">Create clear, professional invoices from your jobs, keep track of what has been sent and record payments in one place.</div>
 <div class="invoice-summary"><div class="card"><div class="metric-label">Invoices created</div><div class="metric" id="invoiceCount">0</div><div class="metric-note">All invoice records</div></div><div class="card"><div class="metric-label">Awaiting payment</div><div class="metric" id="invoiceAwaiting">£0</div><div class="metric-note" id="invoiceAwaitingNote">Unpaid invoice balances</div></div><div class="card"><div class="metric-label">Overdue</div><div class="metric revenue-warning" id="invoiceOverdue">£0</div><div class="metric-note" id="invoiceOverdueNote">Past their due date</div></div><div class="card"><div class="metric-label">Paid invoices</div><div class="metric" id="invoicePaid">0</div><div class="metric-note">Fully paid</div></div></div>
-<div class="toolbar"><div class="toolbar-left"><input class="search" id="invoiceSearch" placeholder="Search invoice, customer or job..." oninput="renderInvoices()"><select id="invoiceFilter" onchange="renderInvoices()" aria-label="Filter invoices"><option value="">All invoices</option><option>Draft</option><option>Sent</option><option>Part-paid</option><option>Paid</option><option>Overdue</option></select></div><button class="primary" onclick="openInvoice()">+ Create invoice</button></div><div class="panel"><div class="table-wrap" id="invoicesTable"></div></div><div class="notice">Invoices are linked to jobs. Payments recorded here also update the job payment history and Revenue figures. Tradeflow currently stores records in this browser; it does not yet send invoices automatically or provide online payment collection.</div>
+<div class="toolbar"><div class="toolbar-left"><input class="search" id="invoiceSearch" placeholder="Search invoice, customer or job..." oninput="renderInvoices()"><select id="invoiceFilter" onchange="renderInvoices()" aria-label="Filter invoices"><option value="">All invoices</option><option>Draft</option><option>Sent</option><option>Part-paid</option><option>Paid</option><option>Overdue</option></select></div><button class="primary" onclick="openInvoice()">+ Create invoice</button></div><div class="panel"><div class="table-wrap" id="invoicesTable"></div></div><div class="notice">Invoices are linked to jobs. Payments recorded here also update the job payment history and Revenue figures. Records save to the active local or cloud workspace. Tradeflow does not yet send invoices automatically or provide online payment collection.</div>
 </section>
 <section class="page" id="revenue">
 <div class="page-intro">A clear picture of money coming in, work still to be paid for and the payments you've recorded.</div>
@@ -1202,7 +1202,7 @@ textarea:focus-visible{
 </div>
 </section>
 <section class="page" id="assistant">
-<div class="page-intro">Get quick summaries from the enquiries, quotes, jobs and payment records saved in this browser.</div>
+<div class="page-intro">Get quick summaries from the enquiries, quotes, jobs and payment records in the active workspace.</div>
 <div class="panel"><div class="card-title">✧ Tradeflow assistant · preview</div><p class="muted">This is a rule-based preview with preset responses, not a live AI assistant. It does not send your business data to an AI service.</p>
 <div id="chat" class="message">Hello! I'm your Tradeflow assistant demo. Ask me about follow-ups, quotes, jobs or revenue.</div>
 <div class="toolbar"><input id="chatInput" placeholder="Ask your assistant something..." onkeydown="if(event.key==='Enter')askAI()"><button class="primary" onclick="askAI()">Send</button></div>
@@ -1257,8 +1257,8 @@ textarea:focus-visible{
 </div>
 </div>
 <div id="cloudMigrationNotice" class="notice">Cloud sync is optional. Connect a Supabase project with the Tradeflow database migration applied, then sign in and open a business workspace to sync your records.</div>
-<div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in this browser. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Your business data</div><p class="muted">Download a copy of your records or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
-<div class="notice">Prototype warning: records are stored locally in this browser and are not encrypted or synchronised to a cloud account. There are no staff logins or separate business workspaces yet. Do not use this prototype as a live system of record or enter sensitive customer, payment or personal information.</div>
+<div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in the active workspace. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Your business data</div><p class="muted">Download a copy of your records or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
+<div id="prototypeDataNotice" class="notice">Local preview records are stored only in this browser and are not synchronised to a cloud account. Do not use local preview as a live system of record or enter sensitive customer, payment or personal information.</div>
 </div>
 </section>
 </main>
@@ -1334,8 +1334,8 @@ textarea:focus-visible{
 <label class="field full">Internal notes<textarea id="jNotes" placeholder="Private notes for your own records"></textarea></label>
 <label class="field full">Completion notes<textarea id="jCompletionNotes" placeholder="Work completed, issues, handover details..."></textarea></label>
 </div>
-<div class="notice">Profit shown here is the job price minus the materials, labour and other costs you enter. It is a job-level estimate, not your overall business net profit. Photos are stored in this browser on this device.</div>
-<div class="toolbar"><span class="muted">Changes are saved in your browser.</span><div class="toolbar-right"><button type="button" class="secondary" onclick="closeJobEditor()">Cancel</button><button type="submit" class="primary">Save job</button></div></div>
+<div class="notice">Profit shown here is the job price minus the materials, labour and other costs you enter. It is a job-level estimate, not your overall business net profit. Photos stay on this device in local preview or are stored in your private cloud workspace when cloud sync is active.</div>
+<div class="toolbar"><span class="muted">Changes save to the active workspace.</span><div class="toolbar-right"><button type="button" class="secondary" onclick="closeJobEditor()">Cancel</button><button type="submit" class="primary">Save job</button></div></div>
 </form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./js/tradeflow-cloud.js"></script>
@@ -2931,7 +2931,7 @@ if(!Array.isArray(incoming.invoices))incoming.invoices=[];
 if(!required.every(function(k){return incoming[k].every(function(item){return item&&typeof item==="object"&&!Array.isArray(item);});}))throw new Error("The backup contains an invalid record. Your current records have not been changed.");
 const photoBackup=parsed&&parsed.data?parsed.jobPhotos:undefined;
 if(photoBackup!==undefined&&(!Array.isArray(photoBackup)||!photoBackup.every(function(p){return p&&typeof p==="object"&&p.id&&p.jobId&&p.stage&&typeof p.dataUrl==="string"&&p.dataUrl.startsWith("data:image/");})))throw new Error("The backup contains invalid job photo data. Your current records have not been changed.");
-if(!await tradeflowConfirm("Restore this backup? It will replace the records currently saved in this browser."+(photoBackup!==undefined?" It will also replace saved job photos.":" This older backup does not contain job photos.")+" Download a backup of your current records first if you may need them."))return;
+if(!await tradeflowConfirm("Restore this backup? It will replace the records in the active Tradeflow workspace and this browser."+(photoBackup!==undefined?" It will also replace saved job photos.":" This older backup does not contain job photos.")+" Download a backup of your current records first if you may need them."))return;
 const restored=Object.assign({},data,incoming);
 required.forEach(function(k){restored[k].forEach(function(item){if(!item.id)item.id=makeId();});});
 restored.customers.forEach(function(c){c.history=Array.isArray(c.history)?c.history:[];});
@@ -3028,7 +3028,7 @@ localStorage.setItem("tradeflowCurrency",$("settingCurrency").value);
 localStorage.setItem("tradeflowSettings",JSON.stringify({name:$("settingName").value,type:$("settingType").value,vat:$("settingVat").value}));
 updateDashboard();renderCustomers();
 if(window.TradeflowCloud)window.TradeflowCloud.saveBusinessSettings({name:$("settingName").value,type:$("settingType").value,currency:$("settingCurrency").value,vat:$("settingVat").value});
-alert("Business settings saved in this browser.");
+alert("Business settings saved.");
 }catch(error){
 alert("Business settings could not be saved. Check your browser storage settings and try again.");
 }
