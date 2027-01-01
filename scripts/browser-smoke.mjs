@@ -80,6 +80,7 @@ try {
   assert.ok(job, "An accepted quote should create a linked job.");
   assert.equal(job.value, 375, "The job should carry the accepted quote value.");
   await page.locator("#jobSchedulingModal button", { hasText: "Close" }).click();
+  await page.locator("#enquiryDetail button.enquiry-back-button").click();
 
   await page.locator('.nav[data-page="invoices"]').click();
   await page.locator('#invoices button[onclick="openInvoice()"]').click();
