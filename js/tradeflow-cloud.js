@@ -94,6 +94,7 @@
   function setClientStatus() {
     showPanel("cloudAuthPanel", !!client && !session);
     showPanel("cloudSignedInPanel", !!client && !!session);
+    showPanel("cloudContinueButton", !!client && !!session && !!activeBusiness);
     if ($("cloudAccountEmail")) {
       $("cloudAccountEmail").textContent = session && session.user
         ? session.user.email || "Signed-in account"
@@ -415,6 +416,7 @@ setStatus("Signed out. Log in again to access your Tradeflow workspace.","succes
     }
     setStatus("Cloud workspace ready · version " + workspaceVersion + " · changes sync automatically.", "success");
     showPanel("cloudWorkspaceControls", true);
+    showPanel("cloudContinueButton", true);
     if (window.TradeflowUI) window.TradeflowUI.showApp();
   }
 
