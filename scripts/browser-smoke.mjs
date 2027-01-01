@@ -40,6 +40,7 @@ try {
 
   // Exercise the complete local-preview trading journey. The cloud connector is
   // deliberately unavailable in this smoke test; hosted sync is tested separately.
+  await page.locator('.nav[data-page="overview"]').click();
   await page.locator("#overview .dashboard-actions button.primary").click();
   const enquiryName = "E2E Workflow Customer";
   await page.locator('#formFields [name="name"]').fill(enquiryName);
@@ -90,8 +91,9 @@ try {
   assert.ok(invoice, "A job should produce a linked invoice.");
   assert.equal(invoice.value, 375, "The invoice should retain the accepted quote value.");
 
-  await page.locator("#invoices article.invoice-row button", { hasText: "Mark as sent" }).click();
-  await page.locator("#invoices article.invoice-row button", { hasText: "Record payment" }).click();
+  const e2eInvoiceRow = () => page.locator("#invoices article.invoice-row").filter({ hasText: enquiryName });
+  await e2eInvoiceRow().locator("button", { hasText: "Mark as sent" }).click();
+  await e2eInvoiceRow().locator("button", { hasText: "Record payment" }).click();
   await page.locator("#invoicePaymentMethod").fill("Bank transfer");
   await page.locator("#invoicePaymentModal button.primary", { hasText: "Record payment" }).click();
 
