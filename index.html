@@ -364,6 +364,11 @@ body.job-focus .job-back-button{position:sticky;top:10px;z-index:3;background:#f
 :root[data-theme="dark"] .theme-switch:after{background:#fff}
 
 </style>
+<style id="tradeflow-cloud-photo-polish">
+.job-photo-unavailable{display:grid;place-items:center;min-height:105px;padding:10px;text-align:center;background:var(--bg);color:var(--muted);font-size:10px;line-height:1.4}
+:root[data-theme="dark"] .job-photo-unavailable{background:#172235;color:var(--muted)}
+</style>
+
 <style id="dark-mode-polish">
 /* DARK MODE FINISHING PASS — consistent surfaces across every workspace */
 :root[data-theme="dark"]{color-scheme:dark;--panel:#1b2637;--text:#e7edf7;--surface:#1b2637;--surface-raised:#202d40;--surface-soft:#172235;--line:#344258}
@@ -1460,7 +1465,7 @@ x.id=x.id||makeId();x.paid=Number(x.paid)||0;
 x.status=({"Upcoming":"Scheduled","In progress":"In Progress","in progress":"In Progress"}[x.status]||x.status||"Scheduled");
 x.materialsCost=Number(x.materialsCost)||0;x.labourCost=Number(x.labourCost)||0;x.otherCost=Number(x.otherCost)||0;
 x.description=x.description||"";x.end=x.end||x.completion||"";x.completedDate=x.completedDate||"";
-x.notes=x.notes||"";x.completionNotes=x.completionNotes||"";
+x.notes=x.notes||"";x.completionNotes=x.completionNotes||"";x.photos=Array.isArray(x.photos)?x.photos:[];
 });
 data.followups.forEach(x=>{x.id=x.id||makeId();x.priority=x.priority||"Normal";x.status=x.status==="Overdue"?"Pending":(x.status||"Pending");x.linkType=x.linkType||"General";x.linkId=x.linkId||"";x.notes=x.notes||"";});
 data.events.forEach(x=>x.id=x.id||makeId());
@@ -1521,7 +1526,7 @@ const next=source&&typeof source==="object"?{...source}:{};
 next.enquiries.forEach(e=>{e.id=e.id||makeId();e.status=enquiryStageName(e.status);e.priority=e.priority||"Normal";e.history=Array.isArray(e.history)?e.history:[];e.notes=e.notes||"";e.source=e.source||"Other";e.phone=e.phone||"";e.email=e.email||"";e.followup=e.followup||"";e.value=Number(e.value)||0;});
 next.customers.forEach(c=>{c.id=c.id||makeId();c.address=c.address||"";c.postcode=c.postcode||"";c.notes=c.notes||"";c.history=Array.isArray(c.history)?c.history:[];});
 next.quotes.forEach(q=>{q.id=q.id||makeId();q.items=Array.isArray(q.items)?q.items:[];});
-next.jobs.forEach(j=>{j.id=j.id||makeId();j.paid=Number(j.paid)||0;j.status=({"Upcoming":"Scheduled","In progress":"In Progress","in progress":"In Progress"}[j.status]||j.status||"Scheduled");j.materialsCost=Number(j.materialsCost)||0;j.labourCost=Number(j.labourCost)||0;j.otherCost=Number(j.otherCost)||0;j.description=j.description||"";j.end=j.end||j.completion||"";j.completedDate=j.completedDate||"";j.notes=j.notes||"";j.completionNotes=j.completionNotes||"";j.payments=Array.isArray(j.payments)?j.payments:[];});
+next.jobs.forEach(j=>{j.id=j.id||makeId();j.paid=Number(j.paid)||0;j.status=({"Upcoming":"Scheduled","In progress":"In Progress","in progress":"In Progress"}[j.status]||j.status||"Scheduled");j.materialsCost=Number(j.materialsCost)||0;j.labourCost=Number(j.labourCost)||0;j.otherCost=Number(j.otherCost)||0;j.description=j.description||"";j.end=j.end||j.completion||"";j.completedDate=j.completedDate||"";j.notes=j.notes||"";j.completionNotes=j.completionNotes||"";j.payments=Array.isArray(j.payments)?j.payments:[];j.photos=Array.isArray(j.photos)?j.photos:[];});
 next.followups.forEach(f=>{f.id=f.id||makeId();f.priority=f.priority||"Normal";f.status=f.status==="Overdue"?"Pending":(f.status||"Pending");f.linkType=f.linkType||"General";f.linkId=f.linkId||"";f.notes=f.notes||"";});
 next.events.forEach(e=>{e.id=e.id||makeId();});
 next.invoices.forEach(i=>{i.id=i.id||makeId();i.items=Array.isArray(i.items)?i.items:[];i.amountPaid=Number(i.amountPaid)||0;i.status=i.status||"Draft";});
@@ -2318,39 +2323,71 @@ resolve(canvas.toDataURL("image/jpeg",0.76));
 async function addJobPhotos(jobId,stage,files){
 if(!files||!files.length)return;
 try{
-const db=await jobPhotoDB();
+const db=await jobPhotoDB(),job=data.jobs.find(x=>x.id===jobId);
+if(!job)throw new Error("This job could not be found.");
+if(!Array.isArray(job.photos))job.photos=[];
 for(const file of Array.from(files)){
 if(!file.type.startsWith("image/"))continue;
-const dataUrl=await compressJobImage(file);
+const photoId=makeId(),dataUrl=await compressJobImage(file);
+let storagePath="";
+if(window.TradeflowCloud&&window.TradeflowCloud.isConnected()){
+const blob=await (await fetch(dataUrl)).blob();
+storagePath=await window.TradeflowCloud.uploadJobPhoto(jobId,photoId,blob);
+}
+const photo={id:photoId,jobId,stage,name:file.name||"Job photo",dataUrl:storagePath?"":dataUrl,storagePath,createdAt:new Date().toISOString()};
 await new Promise((resolve,reject)=>{
 const tx=db.transaction("photos","readwrite");
-tx.objectStore("photos").add({id:makeId(),jobId,stage,name:file.name||"Job photo",dataUrl,createdAt:new Date().toISOString()});
+tx.objectStore("photos").add(photo);
 tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
 });
+job.photos.push({id:photoId,stage,name:photo.name,storagePath,createdAt:photo.createdAt,localOnly:!storagePath});
+save();
 }
 loadJobPhotos(jobId,stage);
-}catch(err){alert("The photos could not be saved in this browser. Please try smaller images or another browser.");}
+}catch(err){
+alert("The photos could not be saved. "+(err.message||"Please try smaller images or another browser."));
+}
 }
 async function loadJobPhotos(jobId,stage){
 const target=$("jobPhotos-"+stage);if(!target)return;
 try{
 const db=await jobPhotoDB();
-const records=await new Promise((resolve,reject)=>{
+const localRecords=await new Promise((resolve,reject)=>{
 const tx=db.transaction("photos","readonly"),req=tx.objectStore("photos").getAll();
 req.onsuccess=()=>resolve(req.result.filter(p=>p.jobId===jobId&&p.stage===stage));
 req.onerror=()=>reject(req.error);
 });
+const job=data.jobs.find(x=>x.id===jobId);
+const metadata=Array.isArray(job?.photos)?job.photos.filter(p=>p.stage===stage):[];
+const localById=new Map(localRecords.map(p=>[p.id,p]));
+const merged=metadata.map(p=>({...localById.get(p.id),...p,jobId,stage}));
+localRecords.forEach(p=>{if(!metadata.some(m=>m.id===p.id))merged.push(p)});
+const rendered=await Promise.all(merged.map(async p=>{
+let src=p.dataUrl||"";
+if(p.storagePath&&window.TradeflowCloud&&window.TradeflowCloud.isConnected()){
+try{src=await window.TradeflowCloud.getJobPhotoUrl(p.storagePath,3600)}catch(e){src=""}
+}
+const image=src?'<img src="'+esc(src)+'" alt="'+esc(p.name||"Job photo")+'">':'<div class="job-photo-unavailable">Cloud photo unavailable in this session</div>';
+return '<div class="job-photo">'+image+'<small>'+esc(p.name||"Job photo")+' <button class="action" onclick="deleteJobPhoto(\''+esc(p.id)+'\',\''+esc(jobId)+'\',\''+esc(stage)+'\')">Remove</button></small></div>';
+}));
 const current=$("jobPhotos-"+stage);if(!current)return;
-current.innerHTML=records.length?records.map(p=>`<div class="job-photo"><img src="${p.dataUrl}" alt="${esc(p.name)}"><small>${esc(p.name)} <button class="action" onclick="deleteJobPhoto('${p.id}','${jobId}','${stage}')">Remove</button></small></div>`).join(""):'<div class="muted small">No photos added yet.</div>';
+current.innerHTML=rendered.length?rendered.join(""):'<div class="muted small">No photos added yet.</div>';
 }catch(e){target.innerHTML='<div class="muted small">Photo storage unavailable in this browser.</div>'}
 }
 async function deleteJobPhoto(photoId,jobId,stage){
 if(!await tradeflowConfirm("Remove this photo from the job?"))return;
 try{
+const job=data.jobs.find(x=>x.id===jobId),meta=job&&Array.isArray(job.photos)?job.photos.find(p=>p.id===photoId):null;
+if(meta?.storagePath&&window.TradeflowCloud&&window.TradeflowCloud.isConnected()){
+await window.TradeflowCloud.deleteJobPhoto(meta.storagePath);
+}else if(meta?.storagePath){
+throw new Error("Sign in to the cloud workspace before removing this cloud photo.");
+}
 const db=await jobPhotoDB();
 await new Promise((resolve,reject)=>{const tx=db.transaction("photos","readwrite");tx.objectStore("photos").delete(photoId);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+if(job&&Array.isArray(job.photos)){job.photos=job.photos.filter(p=>p.id!==photoId);save();}
 loadJobPhotos(jobId,stage);
-}catch(e){alert("Could not remove this photo.")}
+}catch(e){alert("Could not remove this photo. "+(e.message||""))}
 }
 
 /* QUOTES */
