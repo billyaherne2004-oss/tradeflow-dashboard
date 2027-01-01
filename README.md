@@ -114,6 +114,8 @@ Do not use this prototype as a live system of record for sensitive or real custo
 - [Customer discovery playbook](docs/customer-discovery-playbook.md) — target group, interview flow, outreach and evidence to collect.
 - [UK competitor landscape](docs/competitor-landscape.md) — public pricing and feature snapshot checked 1 January 2027; use as a starting point, not a substitute for interviews.
 - [Pilot and launch readiness checklist](docs/pilot-launch-checklist.md) — engineering, infrastructure, pilot and public-launch gates.
+- [Cloudflare Pages deployment runbook](docs/cloudflare-pages-deployment.md) — GitHub connection, build settings and Supabase redirect steps.
+- [Hosted Supabase test runbook](docs/hosted-supabase-test-runbook.md) — two-account, photo, recovery and concurrency checks.
 - [Privacy notice draft](docs/privacy-notice-draft.md), [data processing addendum draft](docs/data-processing-addendum-draft.md) and [terms draft](docs/terms-of-service-draft.md) — working documents with placeholders; **not ready to publish or sign** and need real operator details and legal review.
 
 ## Production roadmap
