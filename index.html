@@ -1242,7 +1242,7 @@ textarea:focus-visible{
 </div>
 <label class="cloud-import-choice"><input id="cloudImportLocalData" type="checkbox" checked> Import the records currently in this browser into the new cloud workspace.</label>
 <div class="toolbar"><button type="button" class="primary" onclick="TradeflowCloud.createWorkspace()">Create business workspace</button></div>
-<div id="cloudConflictActions" class="toolbar" hidden><button type="button" class="secondary" onclick="TradeflowCloud.reloadCloudWorkspace()">Reload latest cloud version</button></div>
+<div class="toolbar"><button type="button" class="secondary" onclick="TradeflowCloud.flushSave()">Sync now</button><button type="button" class="secondary" onclick="TradeflowCloud.reloadCloudWorkspace()">Reload latest cloud version</button></div><div id="cloudConflictActions" class="toolbar" hidden><span class="muted">Resolve the conflict by reloading the latest cloud version after saving a local backup.</span></div>
 </div>
 </div>
 <div class="notice">Cloud sync requires the Supabase SQL migration in the repository to be applied first. Until a cloud account and workspace are connected, Tradeflow remains a local browser preview.</div>
