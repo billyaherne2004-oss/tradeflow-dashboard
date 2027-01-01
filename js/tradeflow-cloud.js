@@ -381,6 +381,20 @@ await selectBusiness(id);
     clearTimeout(saveTimer);
     saveTimer = window.setTimeout(flushSave, 1000);
   }
+  function retryCloudSync() {
+    if (conflict) {
+      setStatus("Resolve the workspace version conflict by downloading a local backup and reloading the latest cloud version.", "error");
+      return Promise.resolve();
+    }
+    if (!queuedSnapshot) {
+      setStatus("There are no pending cloud changes.", "info");
+      return Promise.resolve();
+    }
+    retryNeeded = false;
+    clearTimeout(saveTimer);
+    return flushSave();
+  }
+
 
   async function performWorkspaceSave() {
 const payload=queuedSnapshot;
@@ -495,6 +509,7 @@ showPanel("cloudConflictActions",false);
     changeBusiness,
     queueSave,
     flushSave,
+    retryCloudSync,
     reloadCloudWorkspace,
     saveBusinessSettings,
     uploadJobPhoto,
