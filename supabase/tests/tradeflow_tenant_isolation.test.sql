@@ -38,6 +38,26 @@ $test$;
 
 grant execute on function pg_temp.try_save_workspace(uuid,bigint) to authenticated;
 
+create or replace function pg_temp.try_rename_business(p_business_id uuid)
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $test$
+declare
+  v_rows integer;
+begin
+  update public.businesses
+  set name = 'Unauthorized rename attempt'
+  where id = p_business_id;
+  get diagnostics v_rows = row_count;
+  return v_rows;
+end;
+$test$;
+
+grant execute on function pg_temp.try_rename_business(uuid) to authenticated;
+
+
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -126,12 +146,7 @@ select is(
   'User A cannot save User B workspace'
 );
 select is(
-  (with changed as (
-    update public.businesses
-    set name = 'Unauthorized rename attempt'
-    where id = (select business_b from tradeflow_rls_test_ids)
-    returning id
-  ) select count(*)::integer from changed),
+  pg_temp.try_rename_business((select business_b from tradeflow_rls_test_ids)),
   0,
   'User A cannot rename User B business'
 );
@@ -178,12 +193,7 @@ select is(
   'User B can save their own workspace'
 );
 select is(
-  (with changed as (
-    update public.businesses
-    set name = 'Unauthorized rename attempt'
-    where id = (select business_a from tradeflow_rls_test_ids)
-    returning id
-  ) select count(*)::integer from changed),
+  pg_temp.try_rename_business((select business_a from tradeflow_rls_test_ids)),
   0,
   'User B cannot rename User A business'
 );
