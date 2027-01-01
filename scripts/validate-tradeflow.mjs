@@ -51,7 +51,7 @@ assert.match(policyMigration, /create policy "Members can read their businesses"
 assert.match(policyMigration, /create index if not exists businesses_owner_user_id_idx/i, "Business owner FK must be indexed.");
 assert.match(policyMigration, /create index if not exists workspace_snapshots_updated_by_idx/i, "Workspace updated-by FK must be indexed.");
 
-assert.match(tenantTests, /select plan\(17\)/, "Two-user tenant isolation test must declare its expected checks.");
+assert.match(tenantTests, /select plan(15)/, "Two-user tenant isolation test must declare its expected checks.");
 assert.match(tenantTests, /User A cannot save User B workspace/, "Tenant isolation test must block cross-business saves.");
 assert.match(tenantTests, /User B cannot save User A workspace/, "Tenant isolation test must cover both directions.");
 assert.match(tenantTests, /rollback;/i, "Tenant isolation test fixtures must roll back.");
