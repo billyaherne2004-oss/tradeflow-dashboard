@@ -6,6 +6,7 @@ const html = read("../index.html");
 const cloud = read("../js/tradeflow-cloud.js");
 const migration = read("../supabase/migrations/20270101175845_tradeflow_cloud_foundation.sql");
 const policyMigration = read("../supabase/migrations/20270101180203_tradeflow_policy_and_indexes.sql");
+const tenantTests = read("../supabase/tests/tradeflow_tenant_isolation.test.sql");
 
 const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((match) => match[1])
@@ -49,6 +50,11 @@ assert.match(migration, /set search_path = ''/i, "Private helper functions must 
 assert.match(policyMigration, /create policy "Members can read their businesses"/i, "Consolidated business read policy must be present.");
 assert.match(policyMigration, /create index if not exists businesses_owner_user_id_idx/i, "Business owner FK must be indexed.");
 assert.match(policyMigration, /create index if not exists workspace_snapshots_updated_by_idx/i, "Workspace updated-by FK must be indexed.");
+
+assert.match(tenantTests, /select plan\(17\)/, "Two-user tenant isolation test must declare its expected checks.");
+assert.match(tenantTests, /User A cannot save User B workspace/, "Tenant isolation test must block cross-business saves.");
+assert.match(tenantTests, /User B cannot save User A workspace/, "Tenant isolation test must cover both directions.");
+assert.match(tenantTests, /rollback;/i, "Tenant isolation test fixtures must roll back.");
 
 console.log("Tradeflow validation passed.");
 console.log("- " + inlineScripts.length + " inline application script parsed");
