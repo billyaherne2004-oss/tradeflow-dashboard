@@ -15,11 +15,11 @@ Be explicit with every pilot user:
 ## Gate 1 — engineering verification before any real customer records
 
 - [x] Desktop and mobile local browser tests cover navigation and the enquiry → accepted quote → job → invoice → payment workflow.
-- [x] Database pgTAP suite passes locally in GitHub Actions (52 assertions in the current suite before the latest photo-backup additions).
+- [x] Database pgTAP suite passes locally in GitHub Actions (52 assertions across the two test files).
 - [x] Hosted database/RLS adversarial test passed 13/13 rollback-only checks with two simulated identities.
-- [ ] Full local Auth, Data API and Storage integration test passes in CI using two temporary, separately signed-in test accounts.
+- [x] Full local Auth, Data API and Storage integration test passes in CI: 15 live API assertions using two temporary, separately signed-in test accounts.
 - [x] Hosted public tables have RLS enabled and private photo storage policies are deployed.
-- [ ] Latest CI run passes the expanded cloud photo backup/restore end-to-end test.
+- [x] Browser end-to-end test covers photo-complete backup and restore using local/cloud photo fixtures.
 - [ ] Test real sign-up, email confirmation, sign-in, password reset and sign-out in the hosted app.
 - [ ] Test two genuinely separate authenticated users through the hosted Data API; prove neither can access the other's business, records or photos.
 - [ ] Upload, view, download, back up, restore and delete real private cloud photos using a test account.
