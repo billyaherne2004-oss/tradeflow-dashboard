@@ -1,6 +1,6 @@
 begin;
 
-select plan(17);
+select plan(15);
 
 create temporary table tradeflow_rls_test_ids (
   user_a uuid not null,
