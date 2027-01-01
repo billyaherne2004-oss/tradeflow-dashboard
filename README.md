@@ -23,7 +23,7 @@ Then open `http://localhost:4173` in Chrome. This provides a local Auth redirect
 - Invoice creation from jobs, print/email hand-off and payment recording.
 - Operational revenue summaries.
 - Local website profile draft and rule-based business assistant preview.
-- Settings, demo data, backup and restore.
+- Settings, demo data, photo-complete JSON backup and restore, and spreadsheet-friendly CSV exports for customers, enquiries, quotes, jobs, invoices, follow-ups and calendar events.
 
 ## Cloud mode
 
@@ -38,6 +38,7 @@ The Settings page also supports changing the project. Cloud features include:
 - A local browser snapshot before switching to cloud data.
 - Private job-photo uploads and short-lived signed URLs.
 - Version 3 JSON backups that include local and private cloud photo image data; restore can re-upload photos into the active cloud workspace.
+- CSV exports can download any record group separately or create one combined export. Nested history, quote items, payments and photo metadata are preserved as JSON values; spreadsheet formula-like text is neutralised. CSV does not include image binaries, so use the JSON backup for full photo recovery.
 
 ## Connected Supabase project
 
