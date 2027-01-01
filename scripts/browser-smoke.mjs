@@ -60,6 +60,7 @@ try {
   await page.locator("#enquiryDetail button", { hasText: "Create quote from enquiry" }).click();
   await page.locator("#qService").fill("Kitchen tap replacement");
   await page.locator("#qStatus").selectOption("Accepted");
+  await page.locator("#qVatOn").uncheck();
   await page.locator('#qItems .qrow input[placeholder="Description"]').fill("Supply and fit kitchen tap");
   await page.locator("#qItems .qrow input[type=number]").nth(0).fill("1");
   await page.locator("#qItems .qrow input[type=number]").nth(1).fill("375");
