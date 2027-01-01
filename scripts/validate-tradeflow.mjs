@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("../index.html");
 const cloud = read("../js/tradeflow-cloud.js");
-const migration = read("../supabase/migrations/20270101000100_tradeflow_cloud_foundation.sql");
+const migration = read("../supabase/migrations/20270101175845_tradeflow_cloud_foundation.sql");
+const policyMigration = read("../supabase/migrations/20270101180203_tradeflow_policy_and_indexes.sql");
 
 const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((match) => match[1])
