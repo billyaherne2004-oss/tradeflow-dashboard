@@ -67,11 +67,10 @@
   }
 
   function setStatus(message, kind) {
-    const node = $("cloudStatus");
-    if (node) {
+    [ $("cloudStatus"), $("settingsCloudStatus") ].filter(Boolean).forEach((node) => {
       node.textContent = message;
       node.dataset.state = kind || "info";
-    }
+    });
     const mode = $("runtimeMode");
     if (mode) {
       mode.textContent = activeBusiness && session ? "Cloud workspace" : "Local preview";
@@ -100,6 +99,14 @@
         ? session.user.email || "Signed-in account"
         : "";
     }
+    const welcomeHeading = $("welcomeAuthHeading");
+    const welcomeIntro = $("welcomeAuthIntro");
+    const welcomeEyebrow = $("welcomeAuthEyebrow");
+    if (welcomeHeading) welcomeHeading.textContent = session ? "Account & workspace" : "Welcome to Tradeflow";
+    if (welcomeIntro) welcomeIntro.textContent = session
+      ? "Manage your account, switch business workspaces or sign out."
+      : "Log in to continue to your workspace, or create an account to get started.";
+    if (welcomeEyebrow) welcomeEyebrow.textContent = session ? "YOUR TRADEFLOW ACCOUNT" : "YOUR BUSINESS, IN ONE PLACE";
   }
 
   function populateBusinesses(businesses) {
@@ -138,6 +145,7 @@
       if (event === "PASSWORD_RECOVERY") {
         showPanel("cloudResetPasswordPanel", true);
         showPanel("cloudWorkspaceControls", false);
+        if (window.TradeflowUI) window.TradeflowUI.showWelcome();
         setStatus("Choose a new password for your Tradeflow account.", "success");
         return;
       }
@@ -147,6 +155,7 @@
         activeBusiness = null;
         workspaceVersion = null;
         conflict = false;
+        if (window.TradeflowUI) window.TradeflowUI.showWelcome();
         setStatus("Connected to Supabase. Sign in to open a business workspace.", "info");
         showPanel("cloudWorkspaceControls", false);
       }
@@ -173,7 +182,11 @@
       session = result.data.session || null;
       setClientStatus();
       if (session) await loadBusinesses();
-      else setStatus("Project connected. Sign in or create your Tradeflow account below.", "success");
+      else {
+        showPanel("cloudAuthPanel", true);
+        if (window.TradeflowUI) window.TradeflowUI.showWelcome();
+        setStatus("Project connected. Log in or create your Tradeflow account to continue.", "success");
+      }
     } catch (error) {
       setStatus("Could not connect: " + describeError(error), "error");
     }
@@ -186,7 +199,9 @@
     if ($("cloudProjectUrl") && config) $("cloudProjectUrl").value = config.url || "";
     if ($("cloudPublishableKey") && config) $("cloudPublishableKey").value = config.key || "";
     if (!config || !config.url || !config.key) {
-      setStatus("Not connected. Tradeflow is running in local preview mode until a Supabase project is configured.", "info");
+      showPanel("cloudAuthPanel", true);
+      if (window.TradeflowUI) window.TradeflowUI.showWelcome();
+      setStatus("Tradeflow needs a cloud connection before you can sign in. Check the connection settings and try again.", "error");
       return;
     }
     try {
@@ -196,8 +211,14 @@
       session = result.data.session || null;
       setClientStatus();
       if (session) await loadBusinesses();
-      else setStatus("Supabase project remembered. Sign in to load your cloud workspace.", "info");
+      else {
+        showPanel("cloudAuthPanel", true);
+        if (window.TradeflowUI) window.TradeflowUI.showWelcome();
+        setStatus("Your Tradeflow account is ready. Log in or create an account to continue.", "info");
+      }
     } catch (error) {
+      showPanel("cloudAuthPanel", true);
+      if (window.TradeflowUI) window.TradeflowUI.showWelcome();
       setStatus("Cloud connection unavailable: " + describeError(error), "error");
     }
   }
@@ -224,7 +245,8 @@
         setClientStatus();
         await loadBusinesses();
       } else {
-        setStatus("Account created. Check your email to confirm the address, then sign in here.", "success");
+        if (window.TradeflowUI) window.TradeflowUI.showWelcome();
+        setStatus("Account created. Check your email to confirm the address, then log in here.", "success");
       }
     } catch (error) {
       setStatus("Sign-up failed: " + describeError(error), "error");
@@ -296,7 +318,8 @@ const result=await client.auth.signOut();
 if(result.error)throw result.error;
 session=null;activeBusiness=null;workspaceVersion=null;conflict=false;
 setClientStatus();showPanel("cloudWorkspaceControls",false);
-setStatus("Signed out. This browser is back in local preview mode.","success");
+if(window.TradeflowUI)window.TradeflowUI.showWelcome();
+setStatus("Signed out. Log in again to access your Tradeflow workspace.","success");
 }catch(error){setStatus("Could not sign out safely: "+describeError(error),"error")}
 }
 
@@ -315,6 +338,7 @@ setStatus("Signed out. This browser is back in local preview mode.","success");
       if (!businesses.length) {
         activeBusiness = null;
         workspaceVersion = null;
+        if (window.TradeflowUI) window.TradeflowUI.showWelcome();
         showPanel("cloudBusinessCreate", true);
         setStatus("Your account is ready. Create your first business workspace to continue.", "success");
         return;
@@ -325,6 +349,7 @@ setStatus("Signed out. This browser is back in local preview mode.","success");
       const chosen = businesses.find((item) => item.id === wanted) || businesses[0];
       await selectBusiness(chosen.id);
     } catch (error) {
+      if (window.TradeflowUI) window.TradeflowUI.showWelcome();
       setStatus("Could not load business workspaces: " + describeError(error), "error");
     }
   }
@@ -337,6 +362,7 @@ setStatus("Signed out. This browser is back in local preview mode.","success");
       .eq("id", businessId)
       .single();
     if (business.error) {
+      if (window.TradeflowUI) window.TradeflowUI.showWelcome();
       setStatus("Could not open that business: " + describeError(business.error), "error");
       return;
     }
@@ -346,6 +372,7 @@ setStatus("Signed out. This browser is back in local preview mode.","success");
       .eq("business_id", businessId)
       .single();
     if (snapshot.error) {
+      if (window.TradeflowUI) window.TradeflowUI.showWelcome();
       setStatus("Could not load workspace data: " + describeError(snapshot.error), "error");
       return;
     }
@@ -388,6 +415,7 @@ setStatus("Signed out. This browser is back in local preview mode.","success");
     }
     setStatus("Cloud workspace ready · version " + workspaceVersion + " · changes sync automatically.", "success");
     showPanel("cloudWorkspaceControls", true);
+    if (window.TradeflowUI) window.TradeflowUI.showApp();
   }
 
   async function createWorkspace() {
