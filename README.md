@@ -95,7 +95,17 @@ The JSON workspace is a transitional approach. Before scaling to high-volume bus
 - Email actions open the user's email application; Tradeflow does not automatically send invoices or quotes.
 - Revenue summaries are operational figures, not bookkeeping, tax calculations or formal accounts.
 
-The repository currently has a validation workflow but no customer-facing hosting or deployment pipeline. Run it locally with the development server until a production host, HTTPS domain, Auth redirect URLs and deployment process are configured.
+### Static deployment bundle
+
+The repository now has a Cloudflare Pages build path:
+- Build command: `node scripts/build-static-site.mjs`
+- Build output directory: `dist`
+- The bundle includes only `index.html`, `js/tradeflow-cloud.js` and the `_headers` security-header file. It deliberately excludes migrations, tests and internal documentation.
+- Cloudflare Pages can import a GitHub repository and deploy a plain static HTML site without a framework build preset.
+
+For a controlled beta, configure the Cloudflare Pages production branch as `refinement/product-foundations`. Do not point a live deployment at `main` until the draft PR is reviewed and deliberately merged. After deployment, add the resulting `https://<project>.pages.dev/**` URL to Supabase Authentication → URL Configuration → Redirect URLs. No custom domain has been purchased or configured.
+
+The static bundle and response headers are validated in GitHub Actions. The repository still has no live customer-facing deployment; the Cloudflare account must authorise GitHub access and create the Pages project.
 
 Do not use this prototype as a live system of record for sensitive or real customer data until actual hosted Auth/API flows, backup/restore, deployment and operational security have been verified.
 
