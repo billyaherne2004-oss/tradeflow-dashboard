@@ -37,6 +37,7 @@ The Settings page also supports changing the project. Cloud features include:
 - Debounced, version-checked cloud saves and explicit conflict/retry handling.
 - A local browser snapshot before switching to cloud data.
 - Private job-photo uploads and short-lived signed URLs.
+- Version 3 JSON backups that include local and private cloud photo image data; restore can re-upload photos into the active cloud workspace.
 
 ## Connected Supabase project
 
@@ -86,7 +87,7 @@ The JSON workspace is a transitional approach. Before scaling to high-volume bus
 - The schema, migration history, public RPCs, RLS policies and private bucket have been applied and inspected in the hosted Supabase project.
 - A rollback-only hosted database test using two temporary Auth identities passed 13/13 checks for business, workspace, membership and photo isolation, cross-business write denial and stale-save conflicts. This is a database/RLS test, not a substitute for testing requests through the hosted Auth and Data APIs with two real sign-in sessions.
 - Supabase reports no database RLS policy findings. It does report that leaked-password protection is disabled; this Auth setting should be reviewed before onboarding customers.
-- Cloud photo binaries are not included in the current JSON backup/export.
+- Backup version 3 includes private cloud photo binaries in the downloaded JSON export and can re-upload them on restore. This new flow is covered by the browser end-to-end test; a real hosted account/photo upload/download test is still required.
 - Staff invitations and role management are not complete.
 - Stripe/subscription billing is not integrated.
 - Website Profile remains a local draft and does not publish a website.
@@ -101,7 +102,7 @@ Do not use this prototype as a live system of record for sensitive or real custo
 ## Production roadmap
 
 1. Test tenant isolation and concurrent saves using two authenticated accounts.
-2. Complete cloud photo export/backup and recovery.
+2. Exercise cloud photo export/backup and recovery against real hosted Storage objects.
 3. Add staff invitations and role-based permissions.
 4. Test the full enquiry → quote → job → invoice → payment workflow.
 5. Deploy over HTTPS, configure production Auth redirect URLs and set up reliable email delivery.
