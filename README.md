@@ -1,6 +1,6 @@
 # Tradeflow
 
-Tradeflow is a browser-based business management workspace for independent trades and service businesses. The current interface is a single-page HTML, CSS and JavaScript application.
+Tradeflow is a browser-based business management workspace for independent trades and service businesses. The public entry screen introduces the product and provides log-in, account creation and password recovery. The business workspace remains hidden until a signed-in user opens a cloud business workspace. The current interface is a single-page HTML, CSS and JavaScript application.
 
 ## Run locally
 
@@ -14,6 +14,7 @@ Then open `http://localhost:4173` in Chrome. This provides a local Auth redirect
 
 ## Implemented work areas
 
+- Public welcome/landing screen with log-in, account creation and password recovery; authenticated workspace access gate.
 - Overview dashboard and operational KPIs.
 - Enquiry pipeline and follow-up dates.
 - Customer directory, profiles and contact history.
@@ -29,7 +30,7 @@ Then open `http://localhost:4173` in Chrome. This provides a local Auth redirect
 
 The current Tradeflow development branch is preconfigured for the connected TradeFlow Supabase project. On first launch, the app automatically connects using the Project URL and the project's public publishable key. These are client-side values designed for public browser apps; they are not secret credentials.
 
-The Settings page also supports changing the project. Cloud features include:
+The Settings page also supports changing the project. After sign-in, the app loads the user's business workspaces. A signed-in account without a workspace is prompted to create one. The workspace is not shown to logged-out visitors. Cloud features include:
 - Email/password sign-up and sign-in.
 - Password recovery.
 - Creating a business workspace and owner membership.
@@ -53,10 +54,17 @@ The connected project is in the TradeFlow organisation:
 
 ### One-time Auth redirect setting
 
-The Supabase connector does not expose the hosted Auth URL allowlist setting. Add the following URL once in **Authentication → URL Configuration → Redirect URLs**:
+The Supabase connector does not expose the hosted Auth URL allowlist setting. Keep both of these URLs in **Authentication → URL Configuration → Redirect URLs**:
 
 ```
 http://localhost:4173/**
+https://tradeflow-dashboard.billyaherne2004.workers.dev/**
+```
+
+Set the Supabase **Site URL** to:
+
+```
+https://tradeflow-dashboard.billyaherne2004.workers.dev/
 ```
 
 Use the direct page: https://supabase.com/dashboard/project/hvozrdejbiautknkledl/auth/url-configuration
@@ -68,12 +76,12 @@ Email authentication is enabled by default on Supabase hosted projects, but chec
 1. Download the `refinement/product-foundations` branch from GitHub.
 2. Run `py -m http.server 4173` in the project folder.
 3. Open `http://localhost:4173`.
-4. Open **Settings → Cloud account & sync**. The Tradeflow project connection details should already be filled in, and the status should move to connected.
-5. Enter your own email address and choose your own password in the Tradeflow account panel.
-6. Confirm the email if Supabase asks you to.
-7. Sign in and create your business workspace.
+4. Use the public Tradeflow welcome screen to log in or create an account.
+5. Confirm the email if Supabase asks you to.
+6. Sign in. If the account has no business yet, create its first business workspace.
+7. The business application opens after a cloud workspace has loaded.
 
-The local import option is enabled by default when creating your business. Review the preview records before importing them into the cloud workspace.
+The option to import browser-local records into a new cloud workspace is off by default. Only enable it after checking that the records belong to that business and should be uploaded.
 
 **Never put a Supabase secret key or `service_role` key in Tradeflow, a public repository or the browser.** Only the publishable key belongs in a browser client.
 
