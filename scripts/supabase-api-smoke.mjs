@@ -29,6 +29,7 @@ const tag = randomUUID().replaceAll("-", "").slice(0, 16);
 const createdUsers = [];
 const businessIds = [];
 let photoPath = "";
+let photoUploaded = false;
 
 function headers(apiKey, token, extra = {}) {
   return {
@@ -110,24 +111,31 @@ async function readIds(table, user) {
 }
 
 async function deleteTestData() {
-  if (photoPath) {
-    await request("/storage/v1/object/" + bucket, {
+  const cleanupFailures = [];
+  if (photoUploaded) {
+    const removed = await request("/storage/v1/object/" + bucket, {
       method: "DELETE",
       headers: headers(serviceKey, serviceKey, { "content-type": "application/json" }),
       body: JSON.stringify({ prefixes: [photoPath] })
     });
+    if (!removed.ok) cleanupFailures.push("photo object: HTTP " + removed.status);
   }
   for (const businessId of businessIds.reverse()) {
-    await request("/rest/v1/businesses?id=eq." + businessId, {
+    const removed = await request("/rest/v1/businesses?id=eq." + businessId, {
       method: "DELETE",
       headers: headers(serviceKey, serviceKey, { Prefer: "return=minimal" })
     });
+    if (!removed.ok) cleanupFailures.push("business " + businessId + ": HTTP " + removed.status);
   }
   for (const userId of createdUsers.reverse()) {
-    await request("/auth/v1/admin/users/" + userId, {
+    const removed = await request("/auth/v1/admin/users/" + userId, {
       method: "DELETE",
       headers: headers(serviceKey, serviceKey)
     });
+    if (!removed.ok) cleanupFailures.push("Auth user " + userId + ": HTTP " + removed.status);
+  }
+  if (cleanupFailures.length) {
+    throw new Error("Local API smoke-test cleanup failed: " + cleanupFailures.join("; "));
   }
 }
 
@@ -199,6 +207,7 @@ try {
     body: photoBytes
   });
   requireOk(uploadA, "User A upload private job photo");
+  photoUploaded = true;
   checks += 1;
 
   const downloadA = await request("/storage/v1/object/authenticated/" + bucket + "/" + photoPath, {
