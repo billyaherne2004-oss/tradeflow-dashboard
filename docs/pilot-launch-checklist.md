@@ -21,7 +21,11 @@ Be explicit with every pilot user:
 - [x] Hosted public tables have RLS enabled and private photo storage policies are deployed.
 - [x] Browser end-to-end test covers photo-complete backup and restore using local/cloud photo fixtures.
 - [x] CSV export covers all seven record groups, quoted values, line breaks, nested metadata and spreadsheet formula-injection protection in browser tests.
-- [ ] Test real sign-up, email confirmation, sign-in, password reset and sign-out in the hosted app.
+- [x] Public welcome screen provides sign-in, sign-up and password-recovery entry points; the business app is gated until a cloud business workspace is loaded.
+- [x] Signed-in users can return from account/workspace management to their active workspace; local-record import is opt-in rather than preselected.
+- [x] One real hosted account successfully signed in and out; its existing cloud workspace and a test enquiry remained available after browser refresh and a new sign-in.
+- [ ] Verify hosted email confirmation and password-recovery delivery end to end.
+- [ ] Verify sign-up from the new public welcome screen using a fresh, owner-controlled email address.
 - [ ] Test two genuinely separate authenticated users through the hosted Data API; prove neither can access the other's business, records or photos.
 - [ ] Upload, view, download, back up, restore and delete real private cloud photos using a test account.
 - [ ] Exercise two-session concurrent editing and confirm version-conflict handling is understandable and safe.
