@@ -1,0 +1,81 @@
+# Tradeflow pilot and launch readiness checklist
+
+## Current product boundary
+
+Tradeflow is a browser-based business-management workspace for enquiries, customers, quotes, jobs, scheduling, follow-ups, invoices and operational revenue summaries.
+
+Be explicit with every pilot user:
+- Website Profile is a local draft, not a published or hosted website.
+- Business Assistant is a rule-based preview, not a live AI service.
+- Invoice and quote email actions open the user's email application; Tradeflow does not send the messages itself.
+- There is no integrated online payment gateway or Stripe subscription billing.
+- The current cloud data model stores each business's collections in a single versioned JSON workspace capped at 5 MB. It is a transitional model, not the final scale architecture.
+- Staff invitations and role-management UI are not implemented.
+
+## Gate 1 — engineering verification before any real customer records
+
+- [x] Desktop and mobile local browser tests cover navigation and the enquiry → accepted quote → job → invoice → payment workflow.
+- [x] Database pgTAP suite passes locally in GitHub Actions (52 assertions in the current suite before the latest photo-backup additions).
+- [x] Hosted database/RLS adversarial test passed 13/13 rollback-only checks with two simulated identities.
+- [x] Hosted public tables have RLS enabled and private photo storage policies are deployed.
+- [ ] Latest CI run passes the expanded cloud photo backup/restore end-to-end test.
+- [ ] Test real sign-up, email confirmation, sign-in, password reset and sign-out in the hosted app.
+- [ ] Test two genuinely separate authenticated users through the hosted Data API; prove neither can access the other's business, records or photos.
+- [ ] Upload, view, download, back up, restore and delete real private cloud photos using a test account.
+- [ ] Exercise two-session concurrent editing and confirm version-conflict handling is understandable and safe.
+- [ ] Verify a complete recovery from a downloaded backup, including photo binaries.
+
+Do not mark a checkbox complete based only on code inspection. Record the date, environment and result of each real hosted test.
+
+## Gate 2 — pilot infrastructure
+
+- [ ] Choose and connect a hosting provider; deploy the static app over HTTPS.
+- [ ] Add the final production URL to Supabase Auth's redirect allowlist and verify confirmation/reset links return to Tradeflow.
+- [ ] Configure a reliable custom SMTP sender and verify confirmation and recovery email delivery.
+- [ ] Review the hosted Auth security warning. Leaked-password protection is a Supabase Pro-plan feature; decide whether the additional monthly plan cost is justified before upgrading.
+- [ ] Configure recurring database and photo-storage backup/export procedures and test restoration.
+- [ ] Verify account deletion and data export, including a process for deleting a departing business's stored photos.
+- [ ] Add basic monitoring, a support contact route and an incident-response procedure.
+- [ ] Publish an accurate privacy notice and terms after the legal/business details have been reviewed.
+- [ ] Document the limits of the pilot and the data types the product does and does not need.
+
+## Gate 3 — controlled pilot
+
+Start with 3–5 businesses that have agreed to a defined test period and a named point of contact.
+
+For each business:
+- Confirm who owns the workspace and who is authorised to access it.
+- Explain the current limitations and support channel.
+- Complete an onboarding call using fictional/sample data first.
+- Ensure they understand the backup and recovery process.
+- Agree the pilot duration, success measures, feedback cadence and exit/data-deletion process.
+- Obtain any required data-processing arrangements before they enter personal customer data.
+- Check in at least weekly and record real product issues, not just feature requests.
+
+Suggested measures:
+- Time from first login to a completed first enquiry.
+- Whether an enquiry is converted through quote, job and invoice.
+- Weekly active use and repeat use of the same workflow.
+- Number of missed follow-ups the user says the system prevented.
+- User-reported time saved or admin reduced.
+- Critical errors, data loss, sync conflicts and support requests.
+- Whether users ask to continue using the product after the pilot.
+
+Do not count logins alone as product-market fit.
+
+## Gate 4 — paid self-serve launch
+
+- [ ] Move high-volume collections out of the monolithic JSON workspace into relational tables with explicit tenant-level RLS.
+- [ ] Add staff invitations, membership management and role-based permissions.
+- [ ] Integrate Stripe Checkout or equivalent subscription purchase flow.
+- [ ] Add secure server-side subscription webhook handling, cancellation and entitlement checks.
+- [ ] Define subscription plans, limits, trial terms, billing support and refund/cancellation process.
+- [ ] Complete a security review, restore drill and operational runbook.
+- [ ] Complete privacy, terms, retention, deletion, processor and support review.
+- [ ] Test onboarding, payment, cancellation and account deletion from a clean customer account.
+
+## Launch decision
+
+A small pilot can begin only after Gates 1 and 2 are sufficiently complete and the pilot's privacy/data-handling arrangements are in place. Public self-serve launch should wait until Gate 4 is complete.
+
+Keep the pilot manual and small. Do not add Stripe or complex staff features just to get the first few businesses testing the core workflow.
