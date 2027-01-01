@@ -41,20 +41,28 @@
 
   function updateCloudMigrationNotice() {
     const notice = $("cloudMigrationNotice");
-    if (!notice) return;
-
-    if (client && session && activeBusiness) {
-      notice.hidden = true;
-      return;
+    if (notice) {
+      if (client && session && activeBusiness) {
+        notice.hidden = true;
+      } else {
+        notice.hidden = false;
+        if (client && session) {
+          notice.textContent = "Your Supabase account is connected. Create or select a business workspace to start syncing its records.";
+        } else if (client) {
+          notice.textContent = "Your Supabase project is configured. Sign in or create your Tradeflow account to open a cloud workspace.";
+        } else {
+          notice.textContent = "Cloud sync is optional. Connect a Supabase project with the Tradeflow database migration applied, then sign in and open a business workspace to sync your records.";
+        }
+      }
     }
 
-    notice.hidden = false;
-    if (client && session) {
-      notice.textContent = "Your Supabase account is connected. Create or select a business workspace to start syncing its records.";
-    } else if (client) {
-      notice.textContent = "Your Supabase project is configured. Sign in or create your Tradeflow account to open a cloud workspace.";
-    } else {
-      notice.textContent = "Cloud sync is optional. Connect a Supabase project with the Tradeflow database migration applied, then sign in and open a business workspace to sync your records.";
+    const warning = $("prototypeDataNotice");
+    if (warning) {
+      if (client && session && activeBusiness) {
+        warning.textContent = "Cloud workspace active: records are stored in your Supabase workspace and synchronised automatically. Keep using test data until separate-business access tests and the production security review are complete.";
+      } else {
+        warning.textContent = "Local preview records are stored only in this browser and are not synchronised to a cloud account. Do not use local preview as a live system of record or enter sensitive customer, payment or personal information.";
+      }
     }
   }
 
