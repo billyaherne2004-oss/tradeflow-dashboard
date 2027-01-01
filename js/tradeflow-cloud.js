@@ -14,6 +14,7 @@
   let workspaceVersion = null;
   let saveTimer = null;
   let saving = false;
+  let activeSavePromise = null;
   let queuedSnapshot = null;
   let applyingRemote = false;
   let initialized = false;
@@ -199,23 +200,19 @@
   }
 
   async function signOut() {
-    if (!client) return;
-    try {
-      clearTimeout(saveTimer);
-      if (queuedSnapshot && !conflict) await flushSave();
-      const result = await client.auth.signOut();
-      if (result.error) throw result.error;
-      session = null;
-      activeBusiness = null;
-      workspaceVersion = null;
-      conflict = false;
-      setClientStatus();
-      showPanel("cloudWorkspaceControls", false);
-      setStatus("Signed out. This browser is back in local preview mode.", "success");
-    } catch (error) {
-      setStatus("Could not sign out cleanly: " + describeError(error), "error");
-    }
-  }
+if(!client)return;
+try{
+clearTimeout(saveTimer);
+if(activeSavePromise)await activeSavePromise;
+if(queuedSnapshot&&!conflict&&!retryNeeded)await flushSave();
+if(queuedSnapshot||conflict)throw new Error("Some changes are still unsynced. Retry the cloud sync or resolve the version conflict before signing out.");
+const result=await client.auth.signOut();
+if(result.error)throw result.error;
+session=null;activeBusiness=null;workspaceVersion=null;conflict=false;
+setClientStatus();showPanel("cloudWorkspaceControls",false);
+setStatus("Signed out. This browser is back in local preview mode.","success");
+}catch(error){setStatus("Could not sign out safely: "+describeError(error),"error")}
+}
 
   async function loadBusinesses() {
     if (!client || !session) return;
@@ -364,12 +361,17 @@
   }
 
   async function changeBusiness() {
-    const id = $("cloudBusinessSelect")?.value;
-    if (!id || (activeBusiness && id === activeBusiness.id)) return;
-    clearTimeout(saveTimer);
-    if (queuedSnapshot && !conflict) await flushSave();
-    await selectBusiness(id);
-  }
+const id=$("cloudBusinessSelect")?.value;
+if(!id||(activeBusiness&&id===activeBusiness.id))return;
+clearTimeout(saveTimer);
+if(activeSavePromise)await activeSavePromise;
+if(queuedSnapshot&&!conflict&&!retryNeeded)await flushSave();
+if(queuedSnapshot||conflict){
+setStatus("Business switch paused because cloud changes are not fully synced. Retry the sync or resolve the version conflict first.","error");
+return;
+}
+await selectBusiness(id);
+}
 
   function queueSave(data) {
     if (applyingRemote || !client || !session || !activeBusiness || conflict) return;
@@ -380,59 +382,58 @@
     saveTimer = window.setTimeout(flushSave, 1000);
   }
 
-  async function flushSave() {
-    if (saving || !queuedSnapshot || !client || !session || !activeBusiness || conflict) return;
-    saving = true;
-    clearTimeout(saveTimer);
-    const payload = queuedSnapshot;
-    queuedSnapshot = null;
-    const expectedVersion = workspaceVersion;
-    setStatus("Syncing your latest changes…", "info");
-    try {
-      const result = await client.rpc("save_workspace", {
-        p_business_id: activeBusiness.id,
-        p_data: payload,
-        p_expected_version: expectedVersion
-      });
-      if (result.error) {
-        const code = result.error.code || "";
-        if (code === "40001" || /WORKSPACE_VERSION_CONFLICT/i.test(describeError(result.error))) {
-          conflict = true;
-          queuedSnapshot = null;
-          retryNeeded = false;
-          setStatus("Sync paused: another session changed this workspace. Download a local backup, then reload the latest cloud version to continue.", "error");
-          showPanel("cloudConflictActions", true);
-        } else {
-          queuedSnapshot = payload;
-          retryNeeded = true;
-          setStatus("Cloud sync failed; your browser copy is still saved. " + describeError(result.error), "error");
-        }
-      } else {
-        const row = Array.isArray(result.data) ? result.data[0] : result.data;
-        workspaceVersion = Number(row?.version || expectedVersion + 1);
-        setStatus("All changes synced · version " + workspaceVersion + ".", "success");
-      }
-    } catch (error) {
-      queuedSnapshot = payload;
-      retryNeeded = true;
-      setStatus("Cloud sync failed; your browser copy is still saved. " + describeError(error), "error");
-    } finally {
-      saving = false;
-      if (queuedSnapshot && !conflict && !retryNeeded && client && session && activeBusiness) {
-        saveTimer = window.setTimeout(flushSave, 500);
-      }
-    }
-  }
+  async function performWorkspaceSave() {
+const payload=queuedSnapshot;
+queuedSnapshot=null;
+const businessId=activeBusiness.id;
+const expectedVersion=workspaceVersion;
+setStatus("Syncing your latest changes…","info");
+try{
+const result=await client.rpc("save_workspace",{
+p_business_id:businessId,
+p_data:payload,
+p_expected_version:expectedVersion
+});
+if(result.error){
+const code=result.error.code||"";
+if(code==="40001"||/WORKSPACE_VERSION_CONFLICT/i.test(describeError(result.error))){
+conflict=true;queuedSnapshot=null;retryNeeded=false;
+setStatus("Sync paused: another session changed this workspace. Download a local backup, then reload the latest cloud version to continue.","error");
+showPanel("cloudConflictActions",true);
+}else{
+queuedSnapshot=payload;retryNeeded=true;
+setStatus("Cloud sync failed; your browser copy is still saved. "+describeError(result.error),"error");
+}
+}else{
+const row=Array.isArray(result.data)?result.data[0]:result.data;
+if(activeBusiness&&activeBusiness.id===businessId)workspaceVersion=Number(row?.version||expectedVersion+1);
+setStatus("All changes synced · version "+(activeBusiness&&activeBusiness.id===businessId?workspaceVersion:expectedVersion+1)+".","success");
+}
+}catch(error){
+queuedSnapshot=payload;retryNeeded=true;
+setStatus("Cloud sync failed; your browser copy is still saved. "+describeError(error),"error");
+}finally{
+saving=false;activeSavePromise=null;
+if(queuedSnapshot&&!conflict&&!retryNeeded&&client&&session&&activeBusiness)saveTimer=window.setTimeout(flushSave,500);
+}
+}
+function flushSave() {
+if(saving)return activeSavePromise||Promise.resolve();
+if(!queuedSnapshot||!client||!session||!activeBusiness||conflict||retryNeeded)return Promise.resolve();
+saving=true;clearTimeout(saveTimer);
+activeSavePromise=performWorkspaceSave();
+return activeSavePromise;
+}
 
   async function reloadCloudWorkspace() {
-    if (!activeBusiness) return;
-    const confirm = window.confirm("Reload the latest cloud workspace? Any unsynced changes in this browser will be replaced. Download a local backup first if you need to keep them.");
-    if (!confirm) return;
-    queuedSnapshot = null;
-    clearTimeout(saveTimer);
-    await selectBusiness(activeBusiness.id);
-    showPanel("cloudConflictActions", false);
-  }
+if(!activeBusiness)return;
+const confirm=window.confirm("Reload the latest cloud workspace? Any unsynced changes in this browser will be replaced. Download a local backup first if you need to keep them.");
+if(!confirm)return;
+if(activeSavePromise)await activeSavePromise;
+queuedSnapshot=null;clearTimeout(saveTimer);
+await selectBusiness(activeBusiness.id);
+showPanel("cloudConflictActions",false);
+}
 
   async function saveBusinessSettings(settings) {
     if (!client || !session || !activeBusiness) return;
