@@ -27,9 +27,9 @@ Then open `http://localhost:4173` in Chrome. This provides a local Auth redirect
 
 ## Cloud mode
 
-Without Supabase credentials, Tradeflow continues to use browser storage for preview data.
+The current Tradeflow development branch is preconfigured for the connected TradeFlow Supabase project. On first launch, the app automatically connects using the Project URL and the project's public publishable key. These are client-side values designed for public browser apps; they are not secret credentials.
 
-The Settings page supports:
+The Settings page also supports changing the project. Cloud features include:
 - Email/password sign-up and sign-in.
 - Password recovery.
 - Creating a business workspace and owner membership.
@@ -38,34 +38,52 @@ The Settings page supports:
 - A local browser snapshot before switching to cloud data.
 - Private job-photo uploads and short-lived signed URLs.
 
-The cloud client uses the Supabase JavaScript v2 browser bundle.
-
 ## Connected Supabase project
 
-The Supabase connector has applied the hosted migrations to the TradeFlow organisation's active project:
+The connected project is in the TradeFlow organisation:
 
 - Project ref: `hvozrdejbiautknkledl`
 - Region: `eu-west-1` (Ireland)
-- Migration history: `tradeflow_cloud_foundation` and `tradeflow_policy_and_indexes`
+- Applied migrations: `tradeflow_cloud_foundation` and `tradeflow_policy_and_indexes`
 - Public application tables: `businesses`, `business_memberships`, `workspace_snapshots`
-- RLS is enabled on all three public tables.
+- RLS is enabled on all three tables.
 - Private Storage bucket: `tradeflow-job-photos`.
 
-To use the app, run it locally, open **Settings → Cloud account & sync**, enter the Project URL and publishable key from Supabase Project Settings → API, then connect. Configure `http://localhost:4173` as an allowed Auth redirect URL and enable Email/password under Authentication → Providers. Verify email if confirmation is enabled.
+### One-time Auth redirect setting
 
-**Only use the Supabase publishable key in browser code. Never put a `service_role` or `sb_secret_...` key in Tradeflow, a public repository or the browser.**
+The Supabase connector does not expose the hosted Auth URL allowlist setting. Add the following URL once in **Authentication → URL Configuration → Redirect URLs**:
 
-See `supabase/README.md` for the database details. The migration filenames are aligned with the migration versions recorded in the hosted project.
+```
+http://localhost:4173/**
+```
+
+Use the direct page: https://supabase.com/dashboard/project/hvozrdejbiautknkledl/auth/url-configuration
+
+Email authentication is enabled by default on Supabase hosted projects, but check **Authentication → Sign In / Providers → Email** if sign-up does not work. Email confirmation may be required; follow the confirmation email before signing in.
+
+### Start Tradeflow and sign up
+
+1. Download the `refinement/product-foundations` branch from GitHub.
+2. Run `py -m http.server 4173` in the project folder.
+3. Open `http://localhost:4173`.
+4. Open **Settings → Cloud account & sync**. The Tradeflow project connection details should already be filled in, and the status should move to connected.
+5. Enter your own email address and choose your own password in the Tradeflow account panel.
+6. Confirm the email if Supabase asks you to.
+7. Sign in and create your business workspace.
+
+The local import option is enabled by default when creating your business. Review the preview records before importing them into the cloud workspace.
+
+**Never put a Supabase secret key or `service_role` key in Tradeflow, a public repository or the browser.** Only the publishable key belongs in a browser client.
 
 ## Data and security model
 
-The initial cloud version uses a versioned JSON workspace per business, capped at 5 MB. Public RPCs use SECURITY INVOKER so table grants and RLS enforce access. Small SECURITY DEFINER helper functions live in a non-exposed `private` schema and are used by the RLS policies. The business read policy has been consolidated, and owner/updated-by foreign-key indexes have been added.
+The initial cloud version uses a versioned JSON workspace per business, capped at 5 MB. Public RPCs use SECURITY INVOKER so table grants and RLS enforce access. Small SECURITY DEFINER helper functions live in a non-exposed `private` schema and are used by RLS policies. The business read policy is consolidated, and owner / updated-by foreign-key indexes have been added.
 
 The JSON workspace is a transitional approach. Before scaling to high-volume businesses, move enquiries, customers, quotes, jobs, follow-ups, events and invoices into separate relational tables with foreign keys, audit fields and granular RLS.
 
 ## Validation and limitations
 
-- The schema and migrations have been applied to the live Supabase project and the resulting tables, RLS policies, functions, private bucket and migration history have been inspected.
+- The schema, migration history, functions, RLS policies and private bucket have been applied and inspected in the hosted Supabase project.
 - Supabase security checks currently report no security findings.
 - Hosted tenant isolation still needs adversarial testing with two real accounts before entering real customer information.
 - Cloud photo binaries are not included in the current JSON backup/export.
