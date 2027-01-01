@@ -97,6 +97,12 @@
     client.auth.onAuthStateChange((event, nextSession) => {
       session = nextSession || null;
       setClientStatus();
+      if (event === "PASSWORD_RECOVERY") {
+        showPanel("cloudResetPasswordPanel", true);
+        showPanel("cloudWorkspaceControls", false);
+        setStatus("Choose a new password for your Tradeflow account.", "success");
+        return;
+      }
       if (session) {
         window.setTimeout(() => loadBusinesses(), 0);
       } else {
@@ -196,6 +202,43 @@
       await loadBusinesses();
     } catch (error) {
       setStatus("Sign-in failed: " + describeError(error), "error");
+    }
+  }
+
+
+  async function requestPasswordReset() {
+    if (!client) return setStatus("Connect your Supabase project first.", "error");
+    const email = ($("cloudEmail")?.value || "").trim();
+    if (!email) return setStatus("Enter your account email address first.", "error");
+    try {
+      setStatus("Sending a password recovery email…", "info");
+      const result = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      if (result.error) throw result.error;
+      setStatus("If an account exists for that email, Supabase will send a password recovery link. Check your inbox.", "success");
+    } catch (error) {
+      setStatus("Password recovery could not be started: " + describeError(error), "error");
+    }
+  }
+
+  async function updateRecoveredPassword() {
+    if (!client || !session) return setStatus("Open the password recovery link from your email first.", "error");
+    const password = $("cloudNewPassword")?.value || "";
+    const confirmation = $("cloudConfirmPassword")?.value || "";
+    if (password.length < 8) return setStatus("Choose a password of at least 8 characters.", "error");
+    if (password !== confirmation) return setStatus("The new passwords do not match.", "error");
+    try {
+      setStatus("Updating your password…", "info");
+      const result = await client.auth.updateUser({ password });
+      if (result.error) throw result.error;
+      $("cloudNewPassword").value = "";
+      $("cloudConfirmPassword").value = "";
+      showPanel("cloudResetPasswordPanel", false);
+      setStatus("Password updated. Your Tradeflow account is ready to use.", "success");
+      await loadBusinesses();
+    } catch (error) {
+      setStatus("Password could not be updated: " + describeError(error), "error");
     }
   }
 
@@ -504,6 +547,8 @@ showPanel("cloudConflictActions",false);
     connectCloud,
     signUp,
     signIn,
+    requestPasswordReset,
+    updateRecoveredPassword,
     signOut,
     createWorkspace,
     changeBusiness,
