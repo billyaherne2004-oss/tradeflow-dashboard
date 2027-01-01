@@ -118,6 +118,39 @@ try {
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
   assert.ok(stored && Array.isArray(stored.enquiries) && Array.isArray(stored.customers), "Local preview data should persist.");
 
+  // CSV exports must preserve spreadsheet data safely, including quoted fields,
+  // line breaks, nested history and formula-injection protection.
+  await page.evaluate(() => {
+    data.customers = [{
+      id: "csv-customer-test",
+      name: 'Customer, "One"\\nLtd',
+      email: "csv@example.test",
+      notes: '=HYPERLINK("https://example.test","open")',
+      history: [{ date: "2027-01-01", note: "First line, second line" }]
+    }];
+    save();
+    document.getElementById("csvExportType").value = "customers";
+  });
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#csvExportButton").click()
+  ]);
+  const csvText = await readFile(await csvDownload.path(), "utf8");
+  assert.ok(csvText.startsWith("\\uFEFF"), "CSV exports should include a UTF-8 BOM for spreadsheet compatibility.");
+  assert.ok(csvText.includes('"Customer, ""One""\\nLtd"'), "CSV exports should quote commas, quotes and line breaks.");
+  assert.ok(csvText.includes('"' + "'=HYPERLINK"), "CSV exports should neutralise formula-like customer text.");
+  assert.ok(csvText.includes("history"), "CSV exports should preserve nested record fields.");
+  assert.match(await page.locator("#csvExportStatus").textContent(), /Downloaded 1 customers record/, "CSV export should announce the number of exported rows.");
+
+  await page.locator("#csvExportType").selectOption("all");
+  const [allCsvDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#csvExportButton").click()
+  ]);
+  const allCsvText = await readFile(await allCsvDownload.path(), "utf8");
+  assert.ok(allCsvText.includes("record_type"), "Combined CSV exports should identify the record type for each row.");
+  assert.ok(allCsvText.includes("Customers"), "Combined CSV exports should include customer records.");
+
   // Backups must contain image bytes for both local and private cloud photos,
   // and restore must upload backed-up photos into the currently active cloud workspace.
   const localPhotoId = "backup-local-photo";
