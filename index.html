@@ -1231,11 +1231,17 @@ textarea:focus-visible{
 <label class="field">Email address<input id="cloudEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
 <label class="field">Password<input id="cloudPassword" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password"></label>
 </div>
-<div class="toolbar"><button class="primary" type="button" onclick="TradeflowCloud.signIn()">Sign in</button><button class="secondary" type="button" onclick="TradeflowCloud.signUp()">Create account</button></div>
+<div class="toolbar"><button class="primary" type="button" onclick="TradeflowCloud.signIn()">Sign in</button><button class="secondary" type="button" onclick="TradeflowCloud.signUp()">Create account</button><button class="link" type="button" onclick="TradeflowCloud.requestPasswordReset()">Forgot password?</button></div>
 <div class="muted small">Email confirmation may be required, depending on your Supabase Auth settings.</div>
 </div>
 <div id="cloudSignedInPanel" class="cloud-signed-in" hidden>
 <div class="split"><div><strong>Signed in</strong><div id="cloudAccountEmail" class="muted small"></div></div><button type="button" class="secondary" onclick="TradeflowCloud.signOut()">Sign out</button></div>
+<div id="cloudResetPasswordPanel" class="cloud-auth-panel" hidden>
+<div class="section-label">Choose a new password</div>
+<label class="field">New password<input id="cloudNewPassword" type="password" minlength="8" autocomplete="new-password"></label>
+<label class="field">Confirm new password<input id="cloudConfirmPassword" type="password" minlength="8" autocomplete="new-password"></label>
+<button type="button" class="primary" onclick="TradeflowCloud.updateRecoveredPassword()">Update password</button>
+</div>
 <div id="cloudWorkspaceControls" hidden>
 <label class="field">Business workspace<select id="cloudBusinessSelect" onchange="TradeflowCloud.changeBusiness()"></select></label>
 <div class="section-label">Create another workspace</div>
