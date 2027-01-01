@@ -18,6 +18,10 @@ jobs:
           node-version: 22
       - name: Validate application and cloud foundation
         run: node scripts/validate-tradeflow.mjs
+      - name: Build static deployment bundle
+        run: node scripts/build-static-site.mjs
+      - name: Validate static deployment bundle
+        run: node scripts/validate-static-site.mjs
       - name: Install browser test dependency
         run: npm install --no-save playwright
       - name: Install Chromium
