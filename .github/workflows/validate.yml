@@ -18,3 +18,9 @@ jobs:
           node-version: 22
       - name: Validate application and cloud foundation
         run: node scripts/validate-tradeflow.mjs
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser smoke tests
+        run: node scripts/browser-smoke.mjs
