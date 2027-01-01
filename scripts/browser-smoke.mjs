@@ -18,6 +18,19 @@ try {
   // The local-preview smoke test does not need to call the live Supabase CDN.
   await page.route("https://cdn.jsdelivr.net/**", (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: "window.supabase = undefined;" }));
   await page.goto("http://127.0.0.1:4173", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#welcomeScreen:not([hidden])");
+  assert.equal(await page.locator("#appShell").evaluate((node) => node.hidden), true, "The business app must stay hidden before authentication.");
+  await page.waitForFunction(() => {
+    const panel = document.getElementById("cloudAuthPanel");
+    return panel && !panel.hidden;
+  });
+  assert.equal(await page.locator("#welcomeAuthHeading").textContent(), "Welcome to Tradeflow", "The public welcome screen should introduce Tradeflow.");
+  assert.equal(await page.getByRole("button", { name: "Log in" }).isVisible(), true, "The welcome screen should offer log in.");
+  assert.equal(await page.getByRole("button", { name: "Create account" }).isVisible(), true, "The welcome screen should offer account creation.");
+  assert.equal(await page.locator("#cloudPassword").getAttribute("type"), "password", "The welcome password field must be masked.");
+
+  // Continue into the local preview only for this automated UI test.
+  await page.evaluate(() => window.TradeflowUI.showApp());
   await page.waitForSelector("#overview.page.active");
 
   const desktopPages = [
@@ -108,6 +121,8 @@ try {
   assert.equal(paidJob.payment, "Paid", "The linked job should be marked paid.");
 
   await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#welcomeScreen:not([hidden])");
+  await page.evaluate(() => window.TradeflowUI.showApp());
   await page.waitForSelector("#overview.page.active");
   const reloadedData = await page.evaluate(() => JSON.parse(localStorage.getItem("tradeflowData") || "null"));
   assert.ok(reloadedData.enquiries.some((item) => item.id === enquiry.id), "The enquiry should survive a browser reload.");
@@ -237,6 +252,8 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#welcomeScreen:not([hidden])");
+  await page.evaluate(() => window.TradeflowUI.showApp());
   await page.waitForSelector("#overview.page.active");
 
   const mobileDirectPages = ["overview", "enquiries", "jobs", "calendar"];
