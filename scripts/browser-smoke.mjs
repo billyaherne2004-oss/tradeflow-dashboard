@@ -93,8 +93,8 @@ try {
   assert.ok(invoice, "A job should produce a linked invoice.");
   assert.equal(invoice.value, 375, "The invoice should retain the accepted quote value.");
 
-  const e2eInvoiceRow = () => page.locator("#invoices article.invoice-row").filter({ hasText: enquiryName });
-  await e2eInvoiceRow().locator("button", { hasText: "Mark as sent" }).click();
+  const e2eInvoiceRow = () => page.locator("#invoices article.invoice-row").filter({ hasText: invoice.number });
+  await page.waitForFunction((number) => Array.from(document.querySelectorAll("#invoices article.invoice-row")).some((row) => row.innerText.includes(number)), invoice.number);
   await e2eInvoiceRow().locator("button", { hasText: "Record payment" }).click();
   await page.locator("#invoicePaymentMethod").fill("Bank transfer");
   await page.locator("#invoicePaymentModal button.primary", { hasText: "Record payment" }).click();
