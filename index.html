@@ -1331,6 +1331,10 @@ textarea:focus-visible{
 </div>
 <div class="toolbar"><button class="secondary" type="button" onclick="TradeflowCloud.connectCloud()">Connect cloud project</button><span class="muted">Project URL and publishable key are stored in this browser.</span></div>
 <div id="settingsCloudStatus" class="cloud-status" data-state="info" role="status" aria-live="polite">Cloud account status appears on the Tradeflow welcome screen.</div><button type="button" class="secondary" onclick="showTradeflowWelcome()">Manage account and workspaces</button>
+<div class="section-label">Cloud photo storage test</div>
+<p class="muted">Run a temporary test against your private Supabase photo bucket. Tradeflow uploads a generated test image, opens it using a short-lived signed URL, downloads it again, checks the file contents and removes the temporary object. It does not add a job or change your workspace records.</p>
+<div class="toolbar"><button id="photoStorageTestButton" type="button" class="secondary" onclick="runCloudPhotoStorageCheck()">Run photo storage check</button><span id="photoStorageTestStatus" class="muted small" role="status" aria-live="polite">Not run yet.</span></div>
+<div class="notice">This check uses your currently selected cloud business membership. It does not test access from a second business account.</div>
 <div class="section-label">Account access</div><p class="muted">Open your account and workspace controls, or sign out of Tradeflow.</p><div class="toolbar"><button type="button" class="secondary" onclick="showTradeflowWelcome()">Manage account and workspaces</button></div><div class="section-label">Demo workspace</div><p class="muted">Replace the current sample records with 20 fully detailed fictional customers and linked jobs. This replaces all enquiries, customers, quotes, jobs, follow-ups and calendar events in the active workspace. Your business and website settings are kept.</p><div class="toolbar"><button class="primary" onclick="replaceWithDemoData()">Replace records with 20 demo customers</button><span id="demoDataStatus" class="muted"></span></div><div class="notice">All demo contact details are fictional and must not be used to contact anyone.</div><div class="section-label">Spreadsheet export (CSV)</div><p class="muted">Download customers, enquiries, quotes, jobs, invoices, follow-ups or calendar events as a CSV file you can open in spreadsheet software. Choose All records for one combined export.</p><div class="toolbar"><label class="field" style="max-width:260px;margin:0">Records to export<select id="csvExportType"><option value="all">All records</option><option value="customers">Customers</option><option value="enquiries">Enquiries</option><option value="quotes">Quotes</option><option value="jobs">Jobs</option><option value="invoices">Invoices</option><option value="followups">Follow-ups</option><option value="events">Calendar events</option></select></label><button id="csvExportButton" class="secondary" type="button" onclick="exportCsv()">Download CSV</button></div><div id="csvExportStatus" class="muted small" role="status" aria-live="polite" style="margin:8px 0"></div><div class="notice">CSV exports contain your business records and customer details, so store them securely. Nested history, quote items, payments and photo metadata are included as JSON in their cells. CSV files do not contain job photo images; use the full JSON backup below for photo-complete backups.</div><div class="section-label">Full backup and restore</div><p class="muted">Download a complete copy of your records, including job photo images, or restore them from a previous Tradeflow backup.</p><div class="toolbar"><button class="secondary" onclick="exportBackup()">Download full backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Restore backup <input id="restoreBackupFile" type="file" accept=".json,application/json" style="width:190px;padding:4px" onchange="restoreBackup(event)"></label></div><div id="backupStatus" class="muted" style="margin:8px 0"></div>
 <div id="prototypeDataNotice" class="notice">Local preview records are stored only in this browser and are not synchronised to a cloud account. Do not use local preview as a live system of record or enter sensitive customer, payment or personal information.</div>
 </div>
@@ -3000,6 +3004,26 @@ reader.onerror=()=>reject(reader.error||new Error("Could not read a job photo.")
 reader.onload=()=>resolve(String(reader.result||""));
 reader.readAsDataURL(blob);
 });
+}
+async function runCloudPhotoStorageCheck(){
+const button=$("photoStorageTestButton"),status=$("photoStorageTestStatus");
+if(!window.TradeflowCloud||!window.TradeflowCloud.isConnected()){
+if(status){status.textContent="Sign in and open your cloud workspace first.";status.dataset.state="error";}
+return;
+}
+if(button)button.disabled=true;
+if(status){status.textContent="Uploading a temporary PNG to private Supabase Storage…";status.dataset.state="info";}
+try{
+const result=await window.TradeflowCloud.runPhotoStorageSelfTest();
+if(status){
+status.textContent="Passed · "+result.mimeType+" · "+result.bytes+" bytes · upload, signed URL, download, byte check and cleanup all succeeded.";
+status.dataset.state="success";
+}
+}catch(error){
+if(status){status.textContent="Photo storage check failed: "+(error.message||String(error));status.dataset.state="error";}
+}finally{
+if(button)button.disabled=false;
+}
 }
 function csvExportValue(value){
 if(value===null||value===undefined)return "";
