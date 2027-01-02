@@ -620,6 +620,105 @@ showPanel("cloudConflictActions",false);
     return result.data.signedUrl;
   }
 
+  async function runPhotoStorageSelfTest() {
+    if (!client || !session || !activeBusiness) {
+      throw new Error("Sign in and open a cloud business workspace before testing photo storage.");
+    }
+
+    const testJobId = "_tradeflow-photo-storage-check";
+    const testPhotoId = typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : "test-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    const canvas = document.createElement("canvas");
+    canvas.width = 96;
+    canvas.height = 64;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser could not create a test image.");
+    context.fillStyle = "#3269df";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#ffffff";
+    context.fillRect(12, 12, 32, 40);
+    context.fillStyle = "#16875e";
+    context.fillRect(52, 12, 32, 40);
+
+    const testBlob = await new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("The browser could not encode the test image."));
+      }, "image/png");
+    });
+    if (!testBlob || testBlob.type !== "image/png" || testBlob.size === 0) {
+      throw new Error("The browser did not create a valid PNG test image.");
+    }
+
+    let storagePath = "";
+    let primaryError = null;
+    let cleanupError = null;
+    let signedUrlStatus = null;
+    let downloadedBytes = 0;
+    try {
+      storagePath = await uploadJobPhoto(testJobId, testPhotoId, testBlob);
+      const signed = await getJobPhotoUrl(storagePath, 120);
+      const response = await fetch(signed, { cache: "no-store" });
+      signedUrlStatus = response.status;
+      if (!response.ok) {
+        throw new Error("The private signed image URL returned HTTP " + response.status + ".");
+      }
+      const servedBlob = await response.blob();
+      if (!servedBlob.type.startsWith("image/")) {
+        throw new Error("The signed URL did not return an image content type.");
+      }
+
+      const downloadedBlob = await downloadJobPhoto(storagePath);
+      const [expectedBytes, servedBytes, downloadedArrayBuffer] = await Promise.all([
+        testBlob.arrayBuffer(),
+        servedBlob.arrayBuffer(),
+        downloadedBlob.arrayBuffer()
+      ]);
+      const downloaded = new Uint8Array(downloadedArrayBuffer);
+      const expected = new Uint8Array(expectedBytes);
+      const served = new Uint8Array(servedBytes);
+      downloadedBytes = downloaded.byteLength;
+      const matches = (candidate) =>
+        candidate.length === expected.length && candidate.every((byte, index) => byte === expected[index]);
+      if (!matches(served)) {
+        throw new Error("The image returned by the signed URL did not match the uploaded file.");
+      }
+      if (!matches(downloaded)) {
+        throw new Error("The private Storage download did not match the uploaded file.");
+      }
+    } catch (error) {
+      primaryError = error;
+    } finally {
+      if (storagePath) {
+        try {
+          await deleteJobPhoto(storagePath);
+        } catch (error) {
+          cleanupError = error;
+        }
+      }
+    }
+
+    if (primaryError && cleanupError) {
+      throw new Error(describeError(primaryError) + " The temporary test object could not be deleted automatically; ask an administrator to remove the Tradeflow photo self-test object.");
+    }
+    if (primaryError) throw primaryError;
+    if (cleanupError) {
+      throw new Error("Photo upload, signed URL and download passed, but automatic cleanup failed: " + describeError(cleanupError));
+    }
+
+    return {
+      mimeType: "image/png",
+      bytes: downloadedBytes,
+      signedUrlStatus,
+      uploaded: true,
+      signedUrlRead: true,
+      privateDownload: true,
+      byteIntegrity: true,
+      cleanup: true
+    };
+  }
+
   async function deleteJobPhoto(path) {
     if (!client || !session) throw new Error("Sign in to delete cloud job photos.");
     const result = await client.storage.from(PHOTO_BUCKET).remove([path]);
@@ -645,6 +744,7 @@ showPanel("cloudConflictActions",false);
     getJobPhotoUrl,
     downloadJobPhoto,
     deleteJobPhoto,
+    runPhotoStorageSelfTest,
     isConnected: () => !!client && !!session && !!activeBusiness,
     isApplyingRemote: () => applyingRemote
   };
