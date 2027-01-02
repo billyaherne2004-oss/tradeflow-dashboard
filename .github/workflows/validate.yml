@@ -1,0 +1,46 @@
+name: Validate Tradeflow
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Validate application and cloud foundation
+        run: node scripts/validate-tradeflow.mjs
+      - name: Build static deployment bundle
+        run: node scripts/build-static-site.mjs
+      - name: Validate static deployment bundle
+        run: node scripts/validate-static-site.mjs
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser smoke tests
+        run: node scripts/browser-smoke.mjs
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+      - name: Validate Supabase local configuration
+        run: supabase config validate
+      - name: Validate Supabase API integration test script
+        run: node --check scripts/supabase-api-smoke.mjs
+      - name: Start local Supabase stack
+        run: supabase start
+      - name: Reset local database from migrations
+        run: supabase db reset
+      - name: Run Auth, Data API and Storage integration tests
+        run: node scripts/supabase-api-smoke.mjs
+      - name: Run Supabase database tests
+        run: supabase test db
